@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="app-version" content="20261130-211317">
+<meta name="app-version" content="20261130-214532">
 <title>家計簿</title>
 <script>
 (()=>{
-  const V="20261130-211317",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
+  const V="20261130-214532",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
   try{
     const u=new URL(location.href);
     if(u.searchParams.has("_v")){
@@ -319,8 +319,11 @@
   .modal-overlay.open{display:flex;}
   .modal{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-height:90vh;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom,0);animation:slideUp .25s ease;}
   @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
-  .modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:10px auto 16px;}
-  .modal-title{font-size:16px;font-weight:700;padding:0 16px 14px;border-bottom:1px solid var(--border);}
+  .modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:10px auto 16px;position:relative;cursor:grab;touch-action:none;}
+  .modal-handle::before{content:'';position:absolute;inset:-14px -48px;cursor:grab;}
+  .modal-handle:active,.modal-handle:active::before{cursor:grabbing;}
+  .modal-title{font-size:16px;font-weight:700;padding:0 16px 14px;border-bottom:1px solid var(--border);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;}
+  .modal-title:active{cursor:grabbing;}
   .modal-body{padding:16px;}
   .modal-footer{padding:12px 16px 16px;display:flex;flex-direction:column;gap:8px;}
   .form-row{margin-bottom:14px;}
@@ -2306,12 +2309,158 @@ function calcUse(){
 }
 
 // ======================================================================
-// MODAL HELPERS
+// MODAL HELPERS (背景クリック＆ドラッグハンドル下スワイプで閉じる)
 // ======================================================================
-function closeModal(id){document.getElementById(id).classList.remove('open');}
-document.querySelectorAll('.modal-overlay').forEach(ov=>{
-  ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('open');});
-});
+function resetModalTransform(ov){
+  if(!ov)return;
+  if(ov._closeTimer){clearTimeout(ov._closeTimer);ov._closeTimer=null;}
+  const modal=ov.querySelector&&ov.querySelector('.modal');
+  ov.style.background='';
+  if(modal){
+    modal.style.transform='';
+    modal.style.transition='';
+    modal.style.animation='';
+  }
+}
+function closeModal(id){
+  const ov=document.getElementById(id);
+  if(!ov)return;
+  ov.classList.remove('open');
+  resetModalTransform(ov);
+}
+function setupModalDragToClose(){
+  document.querySelectorAll('.modal-overlay').forEach(ov=>{
+    ov.addEventListener('click',e=>{
+      if(e.target===ov){
+        ov.classList.remove('open');
+        resetModalTransform(ov);
+      }
+    });
+
+    const modal=ov.querySelector&&ov.querySelector('.modal');
+    if(!modal)return;
+
+    let active=false;
+    let dragging=false;
+    let fromHandle=false;
+    let startX=0,startY=0,lastY=0,lastTime=0,velocity=0,currentDy=0;
+
+    const getPoint=(e)=>{
+      if(e.touches&&e.touches.length)return e.touches[0];
+      if(e.changedTouches&&e.changedTouches.length)return e.changedTouches[0];
+      return e;
+    };
+
+    const isDragHandleTarget=(target)=>{
+      if(!target||!target.closest)return false;
+      return !!target.closest('.modal-handle, .modal-title, .calc-display');
+    };
+
+    const isInteractiveTarget=(target)=>{
+      if(!target||!target.closest)return false;
+      return !!target.closest('input, select, textarea, button, a, label');
+    };
+
+    const onStart=(e)=>{
+      if(e.type==='mousedown'&&e.button!==0)return;
+      if(!ov.classList.contains('open'))return;
+      if(ov._closeTimer)return;
+      const target=e.target;
+      fromHandle=isDragHandleTarget(target);
+      if(!fromHandle){
+        if(isInteractiveTarget(target))return;
+        if(modal.scrollTop>0)return;
+      }
+      const pt=getPoint(e);
+      if(!pt)return;
+      active=true;
+      dragging=false;
+      startX=pt.clientX;
+      startY=pt.clientY;
+      lastY=startY;
+      lastTime=Date.now();
+      velocity=0;
+      currentDy=0;
+    };
+
+    const onMove=(e)=>{
+      if(!active)return;
+      const pt=getPoint(e);
+      if(!pt)return;
+      const dx=pt.clientX-startX;
+      const dy=pt.clientY-startY;
+
+      if(!dragging){
+        if(!fromHandle){
+          if(modal.scrollTop>0||dy<=6||Math.abs(dx)>dy){
+            if(dy<-4||Math.abs(dx)>10)active=false;
+            return;
+          }
+        }else{
+          if(dy<=3)return;
+        }
+        dragging=true;
+        modal.style.animation='none';
+        modal.style.transition='none';
+      }
+
+      if(e.cancelable)e.preventDefault();
+      currentDy=Math.max(0,dy);
+      const now=Date.now();
+      const dt=Math.max(1,now-lastTime);
+      velocity=(pt.clientY-lastY)/dt;
+      lastY=pt.clientY;
+      lastTime=now;
+
+      modal.style.transform=`translateY(${currentDy}px)`;
+      const h=modal.offsetHeight||400;
+      const ratio=Math.max(0,1-currentDy/(h*1.15));
+      ov.style.background=`rgba(0,0,0,${(0.45*ratio).toFixed(3)})`;
+    };
+
+    const onEnd=()=>{
+      if(!active)return;
+      active=false;
+      if(!dragging)return;
+      dragging=false;
+
+      const h=modal.offsetHeight||400;
+      const threshold=Math.min(110,h*0.25);
+      const shouldClose=(currentDy>=threshold)||(currentDy>=40&&velocity>0.45);
+
+      if(shouldClose){
+        modal.style.transition='transform .2s ease-out';
+        modal.style.transform='translateY(100%)';
+        ov.style.background='rgba(0,0,0,0)';
+        ov._closeTimer=setTimeout(()=>{
+          ov._closeTimer=null;
+          ov.classList.remove('open');
+          resetModalTransform(ov);
+        },200);
+      }else{
+        modal.style.transition='transform .22s cubic-bezier(0.2,0.8,0.2,1)';
+        modal.style.transform='translateY(0)';
+        ov.style.background='';
+        setTimeout(()=>{
+          if(ov.classList.contains('open')&&!dragging){
+            modal.style.transition='';
+            modal.style.transform='';
+          }
+        },220);
+      }
+    };
+
+    modal.addEventListener('touchstart',onStart,{passive:true});
+    modal.addEventListener('touchmove',onMove,{passive:false});
+    modal.addEventListener('touchend',onEnd);
+    modal.addEventListener('touchcancel',onEnd);
+
+    modal.addEventListener('mousedown',onStart);
+    window.addEventListener('mousemove',onMove);
+    window.addEventListener('mouseup',onEnd);
+  });
+}
+setupModalDragToClose();
 
 // ======================================================================
 // LOCAL STORAGE
