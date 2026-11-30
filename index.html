@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="app-version" content="20261127-134314">
+<meta name="app-version" content="20261130-211317">
 <title>家計簿</title>
 <script>
 (()=>{
-  const V="20261127-134314",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
+  const V="20261130-211317",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
   try{
     const u=new URL(location.href);
     if(u.searchParams.has("_v")){
@@ -231,13 +231,38 @@
   .sim-row:last-child{border-bottom:none;}
   .sim-row.today-row{background:var(--yellow-light);border-left:3px solid var(--yellow);}
   .sim-row.warn-row{background:var(--red-light);border-left:3px solid var(--red);}
+  .sim-row.is-clickable{cursor:pointer;transition:background .15s;}
+  .sim-row.is-clickable:active{background:var(--accent-light);}
   .sim-date{font-size:11px;font-weight:700;color:var(--text2);}
-  .sim-name{font-size:13px;color:var(--text);}
+  .sim-name{font-size:13px;color:var(--text);min-width:0;}
+  .sim-name-card{display:flex;align-items:center;gap:5px;min-width:0;}
+  .sim-name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+  .sim-card-count{font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-light);padding:1px 6px;border-radius:10px;flex-shrink:0;}
+  .sim-card-chev{font-size:14px;color:var(--text3);font-weight:700;flex-shrink:0;line-height:1;}
   .sim-bal-wrap{text-align:right;}
   .sim-amount{font-size:11px;font-weight:700;}
   .sim-amount.neg{color:var(--red);} .sim-amount.pos{color:var(--green);}
   .sim-bal{font-size:13px;font-weight:700;color:var(--text);}
   .sim-bal.warn{color:var(--red);}
+
+  /* クレカ請求内訳モーダル */
+  .sim-detail-meta{font-size:11.5px;color:var(--text2);margin-top:4px;font-weight:500;}
+  .sim-detail-summary{display:flex;align-items:center;justify-content:space-between;background:var(--accent-light);border:1px solid rgba(37,99,235,.18);border-radius:12px;padding:11px 14px;margin-bottom:12px;}
+  .sim-detail-summary-label{font-size:12px;font-weight:700;color:var(--accent);}
+  .sim-detail-summary-total{font-size:18px;font-weight:900;color:var(--red);}
+  .sim-detail-list{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface);}
+  .sim-detail-row{display:grid;grid-template-columns:46px 1fr auto;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);gap:10px;}
+  .sim-detail-row:last-child{border-bottom:none;}
+  .sim-detail-date{width:46px;min-height:32px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--text2);line-height:1.15;}
+  .sim-detail-year{font-size:8.5px;color:var(--text3);}
+  .sim-detail-info{min-width:0;}
+  .sim-detail-name-row{display:flex;align-items:center;gap:5px;min-width:0;}
+  .sim-detail-name{font-size:13px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sim-detail-sub{font-size:10.5px;color:var(--text3);margin-top:2px;}
+  .sim-detail-badge{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:8px;flex-shrink:0;}
+  .sim-detail-badge.inst{background:var(--accent-light);color:var(--accent);}
+  .sim-detail-badge.fixed{background:var(--purple-light);color:var(--purple);}
+  .sim-detail-amount{font-size:14px;font-weight:700;color:var(--text);text-align:right;white-space:nowrap;}
 
   .settings-section{background:var(--surface);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:16px;}
   .settings-section-title{padding:11px 14px;font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--surface2);}
@@ -637,6 +662,18 @@
     <div class="modal-footer">
       <button class="modal-btn-danger" id="clear-confirm-btn">消去する</button>
       <button class="modal-btn-ghost" onclick="closeModal('clear-confirm-modal')">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- クレカ請求内訳モーダル -->
+<div class="modal-overlay" id="sim-card-detail-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="sim-card-detail-title">💳 引き落とし内訳</div>
+    <div class="modal-body" id="sim-card-detail-body"></div>
+    <div class="modal-footer">
+      <button class="modal-btn-ghost" onclick="closeModal('sim-card-detail-modal')">閉じる</button>
     </div>
   </div>
 </div>
@@ -1671,8 +1708,12 @@ function buildSimEvents(startBal){
 
   events.push({date:today,name:'現在残高',amount:0,type:'start',balance:startBal});
 
-  // クレジットカード引き落とし集計（一括払い・分割払い・定額クレカ払いをすべて合算）
+  // クレジットカード引き落とし集計（一括払い・分割払い・定額クレカ払いをすべて合算＋内訳保持）
   const cardBillingMap={};
+  const ensureBilling=(key)=>{
+    if(!cardBillingMap[key])cardBillingMap[key]={total:0,items:[]};
+    return cardBillingMap[key];
+  };
   const simMonths=getSimMonths();
 
   simMonths.forEach(mk=>{
@@ -1693,12 +1734,33 @@ function buildSimEvents(startBal){
         const schedule = getInstallmentSchedule(y, month, useDay, r.card, amt, inst);
         schedule.forEach(item => {
           const billingKey=`${r.card}|${item.year}-${pad(item.month+1)}`;
-          cardBillingMap[billingKey]=(cardBillingMap[billingKey]||0)+item.amount;
+          const b=ensureBilling(billingKey);
+          b.total+=item.amount;
+          b.items.push({
+            kind:'installment',
+            useYear:y,
+            useMonth:m,
+            useDay:useDay,
+            item:(r.item||'').trim()||'内容未設定',
+            amount:item.amount,
+            badge:item.countStr,
+            totalAmount:amt
+          });
         });
       } else {
         const{year:py,month:pm}=getPayYearMonth(y,month,useDay,card.closeDay);
         const billingKey=`${r.card}|${py}-${pad(pm+1)}`;
-        cardBillingMap[billingKey]=(cardBillingMap[billingKey]||0)+amt;
+        const b=ensureBilling(billingKey);
+        b.total+=amt;
+        b.items.push({
+          kind:'normal',
+          useYear:y,
+          useMonth:m,
+          useDay:useDay,
+          item:(r.item||'').trim()||'内容未設定',
+          amount:amt,
+          badge:''
+        });
       }
     });
   });
@@ -1723,19 +1785,44 @@ function buildSimEvents(startBal){
         const useDay=Math.min(Math.max(parseInt(f.day)||1,1),lastDay);
         const{year:py,month:pm}=getPayYearMonth(y,month,useDay,card.closeDay);
         const billingKey=`${card.name}|${py}-${pad(pm+1)}`;
-        cardBillingMap[billingKey]=(cardBillingMap[billingKey]||0)+amt;
+        const b=ensureBilling(billingKey);
+        b.total+=amt;
+        b.items.push({
+          kind:'fixed',
+          useYear:y,
+          useMonth:m,
+          useDay:useDay,
+          item:(f.name||'').trim()||'定額クレカ',
+          amount:amt,
+          badge:'定額'
+        });
       });
     });
   }
 
-  Object.entries(cardBillingMap).forEach(([key,total])=>{
+  Object.entries(cardBillingMap).forEach(([key,entry])=>{
     const[cardName,ym]=key.split('|');
     const card=settings.cards.find(c=>c.name===cardName);
     if(!card)return;
     const[py,pm]=ym.split('-').map(Number);
     const payDate=adjustDate(py,pm-1,card.day,card.holiday);
     if(!isDateInSimRange(payDate,todayMidnight,limitDate))return;
-    events.push({date:payDate,name:card.name,amount:-total,type:'expense'});
+    const sortedItems=[...entry.items].sort((a,b)=>{
+      if(a.useYear!==b.useYear)return a.useYear-b.useYear;
+      if(a.useMonth!==b.useMonth)return a.useMonth-b.useMonth;
+      return a.useDay-b.useDay;
+    });
+    events.push({
+      date:payDate,
+      name:card.name,
+      amount:-entry.total,
+      type:'expense',
+      isCardBilling:true,
+      cardName:card.name,
+      closeDay:card.closeDay,
+      billingYm:ym,
+      details:sortedItems
+    });
   });
 
   simMonths.forEach(mk=>{
@@ -1790,6 +1877,56 @@ function onSimBalanceInput(){
   scheduleAutoSave();
 }
 
+let lastSimEvents=[];
+
+function openSimCardDetailModal(idx){
+  const ev=lastSimEvents[idx];
+  if(!ev||!ev.isCardBilling)return;
+  const items=ev.details||[];
+  const total=Math.abs(ev.amount||0);
+  const closeStr=fmtCloseDay(ev.closeDay);
+  const payDateStr=`${ev.date.getFullYear()}年${fmtDate(ev.date)}引落`;
+
+  document.getElementById('sim-card-detail-title').innerHTML=`
+    <div>💳 ${escHtml(ev.cardName||ev.name)}</div>
+    <div class="sim-detail-meta">${payDateStr} ／ ${closeStr}締め ／ ${items.length}件</div>`;
+
+  const nowYear=new Date().getFullYear();
+  const rowsHtml=items.map(it=>{
+    const yearHtml=it.useYear&&it.useYear!==nowYear?`<span class="sim-detail-year">${it.useYear}</span>`:'';
+    let badgeHtml='';
+    let subHtml='';
+    if(it.kind==='installment'){
+      badgeHtml=`<span class="sim-detail-badge inst">${escHtml(it.badge)}</span>`;
+      if(it.totalAmount)subHtml=`<div class="sim-detail-sub">分割総額 ${fmtAmt(it.totalAmount)}</div>`;
+    }else if(it.kind==='fixed'){
+      badgeHtml=`<span class="sim-detail-badge fixed">定額</span>`;
+      subHtml=`<div class="sim-detail-sub">毎月の定額クレカ払い</div>`;
+    }
+    return `
+      <div class="sim-detail-row">
+        <div class="sim-detail-date">${yearHtml}<span>${it.useMonth}/${it.useDay}</span></div>
+        <div class="sim-detail-info">
+          <div class="sim-detail-name-row">
+            <span class="sim-detail-name">${escHtml(it.item)}</span>
+            ${badgeHtml}
+          </div>
+          ${subHtml}
+        </div>
+        <div class="sim-detail-amount">${fmtAmt(it.amount)}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('sim-card-detail-body').innerHTML=`
+    <div class="sim-detail-summary">
+      <div class="sim-detail-summary-label">今回の引き落とし合計</div>
+      <div class="sim-detail-summary-total">−${fmtAmt(total)}</div>
+    </div>
+    <div class="sim-detail-list">${rowsHtml||'<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px;">内訳がありません</div>'}</div>`;
+
+  document.getElementById('sim-card-detail-modal').classList.add('open');
+}
+
 function renderSimulator(){
   updateSimTodayToggleUI();
   const startBal=parseFloat(document.getElementById('current-balance').value)||0;
@@ -1799,12 +1936,13 @@ function renderSimulator(){
   if(limitMonth>11){limitMonth-=12;limitYear++;}
   const rangeLabel=`${now.getFullYear()}年${now.getMonth()+1}月〜${limitYear}年${limitMonth+1}月（3ヶ月分）`;
   const todayModeLabel=simIncludeToday?'含む':'含まない（明日以降）';
-  document.getElementById('sim-info').textContent=`表示期間：${rangeLabel} ／ 今日の収支：${todayModeLabel}`;
+  document.getElementById('sim-info').textContent=`表示期間：${rangeLabel} ／ 今日の収支：${todayModeLabel}（💳カード行タップで内訳表示）`;
 
   const events=buildSimEvents(startBal);
+  lastSimEvents=events;
   let html='<div class="sim-list-card">';
   let lastMonth=null;
-  events.forEach(e=>{
+  events.forEach((e,idx)=>{
     if(e.type!=='start'){
       const mk=`${e.date.getFullYear()}-${pad(e.date.getMonth()+1)}`;
       if(mk!==lastMonth){lastMonth=mk;html+=`<div class="sim-month-header">${e.date.getFullYear()}年${e.date.getMonth()+1}月</div>`;}
@@ -1813,13 +1951,18 @@ function renderSimulator(){
     let rowCls='sim-row';
     if(isStart)rowCls+=' today-row';
     if(!isStart&&e.balance<0)rowCls+=' warn-row';
+    if(e.isCardBilling)rowCls+=' is-clickable';
     const dateStr=isStart?fmtDate(e.date)+'　現在':fmtDate(e.date);
     let amountStr='',amtCls='sim-amount';
     if(e.type==='start'){amountStr='';}
     else if(e.type==='income'||e.type==='income_unknown'){amountStr=e.amount>0?`+${fmtAmt(e.amount)}`:'金額未設定';amtCls+=' pos';}
     else{amountStr=`−${fmtAmt(Math.abs(e.amount))}`;amtCls+=' neg';}
     const balCls='sim-bal'+(e.balance<0?' warn':'');
-    html+=`<div class="${rowCls}"><div class="sim-date">${dateStr}</div><div class="sim-name">${escHtml(e.name)}</div><div class="sim-bal-wrap"><div class="${amtCls}">${amountStr}</div><div class="${balCls}">${fmtAmt(e.balance)}</div></div></div>`;
+    const nameHtml=e.isCardBilling
+      ? `<div class="sim-name-card"><span class="sim-name-text">💳 ${escHtml(e.name)}</span><span class="sim-card-count">${(e.details||[]).length}件</span><span class="sim-card-chev">›</span></div>`
+      : escHtml(e.name);
+    const clickAttr=e.isCardBilling?` onclick="openSimCardDetailModal(${idx})" role="button" tabindex="0"`:'';
+    html+=`<div class="${rowCls}"${clickAttr}><div class="sim-date">${dateStr}</div><div class="sim-name">${nameHtml}</div><div class="sim-bal-wrap"><div class="${amtCls}">${amountStr}</div><div class="${balCls}">${fmtAmt(e.balance)}</div></div></div>`;
   });
   html+='</div>';
   document.getElementById('sim-timeline').innerHTML=html;
