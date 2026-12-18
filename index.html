@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="app-version" content="20261130-214532">
+<meta name="app-version" content="20261219-002230">
 <title>家計簿</title>
 <script>
 (()=>{
-  const V="20261130-214532",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
+  const V="20261219-002230",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
   try{
     const u=new URL(location.href);
     if(u.searchParams.has("_v")){
@@ -181,7 +181,17 @@
   .expense-row{padding:8px 10px 8px 6px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:6px;}
   .expense-row:last-child{border-bottom:none;}
   .expense-row.is-installment{background:var(--accent-light);}
+  .expense-row.is-partial{background:#F5F8FF;border-left:3px solid var(--accent);}
   .expense-row.is-fixed-card{background:var(--purple-light);}
+  .partial-edit-btn{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border:1px solid rgba(37,99,235,.35);background:#fff;color:var(--accent);border-radius:10px;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer;vertical-align:middle;}
+  .partial-edit-btn:active{background:var(--accent-light);}
+  .add-pay-partial-bar{margin-top:6px;padding:6px 9px;background:var(--accent-light);border:1px solid rgba(37,99,235,.22);border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;color:var(--accent);}
+  .add-pay-partial-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  .partial-preview-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px 13px;font-size:12px;color:var(--text2);line-height:1.7;}
+  .partial-preview-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .partial-preview-row strong{color:var(--text);font-size:13px;}
+  .partial-preview-row.accent strong{color:var(--accent);}
+  .partial-preview-row.warn{color:var(--red);font-weight:700;}
   .expense-row-top{display:grid;grid-template-columns:36px 1fr 28px;align-items:center;gap:6px;}
   .expense-row-bottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,0.85fr) minmax(0,1fr);align-items:center;gap:5px;padding-left:42px;}
   .day-badge{width:30px;height:30px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--text2);flex-shrink:0;}
@@ -261,7 +271,9 @@
   .sim-detail-sub{font-size:10.5px;color:var(--text3);margin-top:2px;}
   .sim-detail-badge{font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:8px;flex-shrink:0;}
   .sim-detail-badge.inst{background:var(--accent-light);color:var(--accent);}
+  .sim-detail-badge.partial-lump{background:var(--yellow-light);color:#B45309;border:1px solid rgba(245,158,11,.3);}
   .sim-detail-badge.fixed{background:var(--purple-light);color:var(--purple);}
+  .sim-detail-summary-sub{font-size:10.5px;color:var(--text2);font-weight:600;margin-top:2px;}
   .sim-detail-amount{font-size:14px;font-weight:700;color:var(--text);text-align:right;white-space:nowrap;}
 
   .settings-section{background:var(--surface);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:16px;}
@@ -562,7 +574,7 @@
         <div>
           <label class="form-label">金額（円）</label>
           <div style="position:relative; display:flex; align-items:center;">
-            <input type="number" class="form-input" id="add-pay-amount" min="0" placeholder="0" style="padding-right:45px;">
+            <input type="number" class="form-input" id="add-pay-amount" min="0" placeholder="0" style="padding-right:45px;" oninput="onAddPayAmountOrCardChange()">
             <button type="button" onclick="openCalcForAddPayment()" style="position:absolute; right:10px; background:none; border:none; font-size:18px; cursor:pointer;" title="電卓を開く">🧮</button>
           </div>
         </div>
@@ -576,15 +588,44 @@
         </div>
         <div>
           <label class="form-label">支払い回数</label>
-          <select class="form-input" id="add-pay-installments">
+          <select class="form-input" id="add-pay-installments" onchange="onAddPayInstallmentChange(this.value)">
             <!-- 動的追加 -->
           </select>
         </div>
       </div>
+      <div class="add-pay-partial-bar" id="add-pay-partial-bar" style="display:none;"></div>
     </div>
     <div class="modal-footer">
       <button class="modal-btn-ghost" onclick="closeModal('add-payment-modal')">キャンセル</button>
       <button class="modal-btn-primary" onclick="submitAddPayment()">この内容で追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 一部分割設定モーダル -->
+<div class="modal-overlay" id="partial-installment-modal" style="z-index:220;">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">✂️ 一部分割の設定</div>
+    <div class="modal-body">
+      <div id="partial-inst-header" style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5;"></div>
+      <div class="form-row-2col">
+        <div>
+          <label class="form-label">分割にする金額（円・手数料抜）</label>
+          <input type="number" class="form-input" id="partial-inst-amount" min="1" placeholder="例: 20000" oninput="updatePartialModalPreview()">
+        </div>
+        <div>
+          <label class="form-label">分割回数</label>
+          <select class="form-input" id="partial-inst-count" onchange="updatePartialModalPreview()"></select>
+        </div>
+      </div>
+      <div class="partial-preview-box" id="partial-inst-preview"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-btn-row">
+        <button class="modal-btn-ghost" onclick="cancelPartialModal()">キャンセル</button>
+        <button class="modal-btn-primary" onclick="confirmPartialModal()">この内容で確定</button>
+      </div>
     </div>
   </div>
 </div>
@@ -829,6 +870,14 @@ function normalizeSettings(){
   if (!Array.isArray(settings.cards)) settings.cards = [];
   if (!Array.isArray(settings.fixed)) settings.fixed = [];
   if (!Array.isArray(settings.income)) settings.income = [];
+  settings.cards.forEach(c => {
+    if (c.apr === undefined || c.apr === null || isNaN(parseFloat(c.apr))) c.apr = 0;
+    else c.apr = Math.max(0, parseFloat(c.apr));
+    c.twoPayFee = !!c.twoPayFee;
+    c.last4 = c.last4 ? String(c.last4) : '';
+    c.expiry = c.expiry ? String(c.expiry) : '';
+    c.cvv = c.cvv ? String(c.cvv) : '';
+  });
   settings.fixed.forEach(f => {
     if (!f.payType) f.payType = 'bank';
   });
@@ -836,6 +885,7 @@ function normalizeSettings(){
 
 // 分割払い：合計金額を回数で均等割り（端数は初回に上乗せ）
 const INSTALLMENT_OPTIONS=[1,2,3,5,6,10,12,15,18,20,24];
+const PARTIAL_INSTALLMENT_COUNTS=[2,3,5,6,10,12,15,18,20,24];
 function computeInstallmentAmounts(total,n){
   const count=parseInt(n)||1;
   if(count<=1)return[total];
@@ -845,26 +895,56 @@ function computeInstallmentAmounts(total,n){
   amounts[0]+=remainder;
   return amounts;
 }
+function isPartialInstallment(r){
+  return !!(r && r.installments === 'partial' && (parseFloat(r.partialAmount) || 0) > 0 && (parseInt(r.partialInstallments) || 0) >= 2);
+}
+function calcInstallmentPlan(principal, installments, card){
+  const p=Math.max(0, Math.round(parseFloat(principal)||0));
+  const n=parseInt(installments)||1;
+  if(n<=1||p<=0){
+    return {principal:p, totalFee:0, totalWithFee:p, apr:0, appliedFee:false, amounts:[p], fees:[0]};
+  }
+  const apr=Math.max(0, parseFloat(card?.apr)||0);
+  const applyFee=apr>0 && (n>2 || !!card?.twoPayFee);
+  if(!applyFee){
+    const amounts=computeInstallmentAmounts(p, n);
+    return {principal:p, totalFee:0, totalWithFee:p, apr, appliedFee:false, amounts, fees:new Array(n).fill(0)};
+  }
+  // 元利均等（残債方式）で毎月の支払額を算出し、総支払額と総手数料を確定（端数は初回調整）
+  const i=apr/12/100;
+  const pow=Math.pow(1+i, n);
+  const monthlyRaw=p*(i*pow)/(pow-1);
+  const totalWithFee=Math.round(monthlyRaw*n);
+  const totalFee=Math.max(0, totalWithFee-p);
+  const amounts=computeInstallmentAmounts(totalWithFee, n);
+  const fees=computeInstallmentAmounts(totalFee, n);
+  return {principal:p, totalFee, totalWithFee, apr, appliedFee:true, amounts, fees};
+}
 function buildInstallmentOptions(selected){
-  const sel=parseInt(selected)||1;
-  let html='';
-  INSTALLMENT_OPTIONS.forEach(n=>{
-    const label=n===1?'一括':`${n}回`;
-    html+=`<option value="${n}" ${n===sel?'selected':''}>${label}</option>`;
+  const isPartial = selected === 'partial';
+  const sel = isPartial ? 'partial' : (parseInt(selected) || 1);
+  let html = `<option value="1" ${sel===1?'selected':''}>一括</option>`;
+  html += `<option value="partial" ${sel==='partial'?'selected':''}>一部分割</option>`;
+  PARTIAL_INSTALLMENT_COUNTS.forEach(n=>{
+    html+=`<option value="${n}" ${sel===n?'selected':''}>${n}回</option>`;
   });
   return html;
 }
+function buildPartialCountOptions(selected){
+  const sel=parseInt(selected)||3;
+  return PARTIAL_INSTALLMENT_COUNTS.map(n=>`<option value="${n}" ${n===sel?'selected':''}>${n}回</option>`).join('');
+}
 
 // ======================================================================
-// 分割払いスケジュール計算
+// 分割払いスケジュール計算（実質年利・手数料自動計算対応）
 // ======================================================================
-function getInstallmentSchedule(useYear, useMonth, useDay, cardName, totalAmount, installments) {
+function getInstallmentSchedule(useYear, useMonth, useDay, cardName, principalAmount, installments) {
   const n = parseInt(installments) || 1;
   const card = settings.cards.find(c => c.name === cardName);
   if (!card || n <= 1) return [];
 
   const day = parseInt(useDay) || 1;
-  const amounts = computeInstallmentAmounts(totalAmount, n);
+  const plan = calcInstallmentPlan(principalAmount, n, card);
 
   const { year: py, month: pm } = getPayYearMonth(useYear, useMonth, day, card.closeDay);
 
@@ -884,7 +964,13 @@ function getInstallmentSchedule(useYear, useMonth, useDay, cardName, totalAmount
       month: curMonth,
       day: actualPayDate.getDate(),
       date: actualPayDate,
-      amount: amounts[i],
+      amount: plan.amounts[i],
+      fee: plan.fees[i],
+      principalTotal: plan.principal,
+      totalFee: plan.totalFee,
+      totalWithFee: plan.totalWithFee,
+      apr: plan.apr,
+      appliedFee: plan.appliedFee,
       countStr: `${i + 1}/${n}回目`,
       index: i + 1,
       total: n
@@ -902,9 +988,13 @@ function getInstallmentsForMonth(targetYear, targetMonth) {
 
     const rows = monthData[key] || [];
     rows.forEach((r, idx) => {
-      const inst = parseInt(r.installments) || 1;
-      if (inst > 1 && r.card) {
-        const schedule = getInstallmentSchedule(useY, useMonthZero, r.day || 1, r.card, parseFloat(r.amount) || 0, inst);
+      if (!r.card) return;
+      const rowAmt = parseFloat(r.amount) || 0;
+      if (isPartialInstallment(r)) {
+        const partialAmt = Math.min(parseFloat(r.partialAmount) || 0, rowAmt);
+        const partialInst = parseInt(r.partialInstallments) || 2;
+        if (partialAmt <= 0) return;
+        const schedule = getInstallmentSchedule(useY, useMonthZero, r.day || 1, r.card, partialAmt, partialInst);
         const matched = schedule.find(s => s.year === targetYear && s.month === targetMonth);
         if (matched) {
           list.push({
@@ -913,11 +1003,45 @@ function getInstallmentsForMonth(targetYear, targetMonth) {
             item: r.item,
             card: r.card,
             amount: matched.amount,
+            fee: matched.fee,
+            totalFee: matched.totalFee,
+            totalWithFee: matched.totalWithFee,
+            principalTotal: matched.principalTotal,
+            apr: matched.apr,
+            appliedFee: matched.appliedFee,
+            isPartial: true,
+            countStr: `一部分割 ${matched.countStr}`,
+            index: matched.index,
+            total: matched.total,
+            dueDate: matched.day,
+            parentTotalAmount: rowAmt
+          });
+        }
+        return;
+      }
+      const inst = parseInt(r.installments) || 1;
+      if (inst > 1) {
+        const schedule = getInstallmentSchedule(useY, useMonthZero, r.day || 1, r.card, rowAmt, inst);
+        const matched = schedule.find(s => s.year === targetYear && s.month === targetMonth);
+        if (matched) {
+          list.push({
+            parentKey: key,
+            parentIndex: idx,
+            item: r.item,
+            card: r.card,
+            amount: matched.amount,
+            fee: matched.fee,
+            totalFee: matched.totalFee,
+            totalWithFee: matched.totalWithFee,
+            principalTotal: matched.principalTotal,
+            apr: matched.apr,
+            appliedFee: matched.appliedFee,
+            isPartial: false,
             countStr: matched.countStr,
             index: matched.index,
             total: matched.total,
             dueDate: matched.day,
-            parentTotalAmount: parseFloat(r.amount) || 0
+            parentTotalAmount: rowAmt
           });
         }
       }
@@ -1007,12 +1131,15 @@ function renderExpenseRows(){
     const div = document.createElement('div');
     div.className = 'expense-row is-installment';
     div.style.borderLeft = '4px solid var(--accent)';
+    const subFeeText = item.fee > 0
+      ? `うち手数料 ${fmtAmt(item.fee)} / 元金 ${fmtAmt(item.principalTotal)}`
+      : (item.isPartial ? `分割元金 ${fmtAmt(item.principalTotal)}` : `元金 ${fmtAmt(item.principalTotal)}`);
     div.innerHTML = `
       <div class="expense-row-top">
         <div class="day-badge" style="background:var(--accent-light); border-color:var(--accent); color:var(--accent);">${item.dueDate}</div>
         <div style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px; flex:1; min-width:0; overflow:hidden;">
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(item.item || '内容未設定')}</span>
-          <span style="font-size:10px; background:var(--accent); color:#fff; padding:2px 6px; border-radius:10px; font-weight:700; flex-shrink:0;">${item.countStr}</span>
+          <span style="font-size:10px; background:var(--accent); color:#fff; padding:2px 6px; border-radius:10px; font-weight:700; flex-shrink:0;">${escHtml(item.countStr)}</span>
         </div>
         <button class="del-btn" onclick="deleteParentInstallment('${item.parentKey}', ${item.parentIndex}, '${escHtml(item.item)}', ${item.parentTotalAmount})" title="この分割払いの元データを削除">✕</button>
       </div>
@@ -1020,8 +1147,8 @@ function renderExpenseRows(){
         <div style="font-size:11px; color:var(--text2); display:flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
           💳 ${escHtml(item.card)}（引落）
         </div>
-        <div style="font-size:10px; color:var(--text3); text-align:right; align-self:center;">
-          (総額 ${fmtAmt(item.parentTotalAmount)})
+        <div style="font-size:10px; color:var(--text3); text-align:right; align-self:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escHtml(subFeeText)}">
+          ${subFeeText}
         </div>
         <div class="amount-input-wrap" style="color:var(--accent); font-weight:700;">
           <span class="yen-sym" style="color:var(--accent);">¥</span>
@@ -1076,21 +1203,24 @@ function renderExpenseRows(){
 
   // 3. この月に利用した「一括払い」および「新規分割購入（親データ）」を描画
   rows.forEach((r, i)=>{
-    const inst = parseInt(r.installments)||1;
-    const isInst = inst > 1;
+    const isPartial = isPartialInstallment(r);
+    const inst = isPartial ? 'partial' : (parseInt(r.installments)||1);
+    const isFullInst = !isPartial && inst > 1;
+    const isInstActive = isPartial || isFullInst;
     const div = document.createElement('div');
-    div.className = 'expense-row' + (isInst ? ' is-installment' : '');
+    div.className = 'expense-row' + (isFullInst ? ' is-installment' : (isPartial ? ' is-partial' : ''));
 
     let badgeHtml = '';
     let amountStyle = '';
     let parentHint = '';
 
-    if (isInst) {
+    if (isFullInst) {
       badgeHtml = `<span style="font-size:9px; background:var(--yellow); color:var(--text); padding:2px 6px; border-radius:4px; font-weight:700; margin-left:5px; flex-shrink:0;">分割元: ${inst}回</span>`;
       amountStyle = 'color:var(--text2); opacity:0.8;';
-      parentHint = `<div class="installment-hint" id="inst-hint-${i}" style="color:var(--text3); font-weight:500; margin-top:2px;">
-        ※今月の集計からは除外されます（カード引き落とし日に自動で分割計上されます）。月々 約${fmtAmt(Math.round((parseFloat(r.amount)||0)/inst))} × ${inst}回
-      </div>`;
+      parentHint = `<div class="installment-hint" id="inst-hint-${i}" style="color:var(--text2); font-weight:500; margin-top:2px;">${buildInstallmentHintHtml(r, i)}</div>`;
+    } else if (isPartial) {
+      badgeHtml = `<span style="font-size:9px; background:var(--accent); color:#fff; padding:2px 6px; border-radius:4px; font-weight:700; margin-left:5px; flex-shrink:0;">一部分割: ${r.partialInstallments}回</span>`;
+      parentHint = `<div class="installment-hint" id="inst-hint-${i}" style="color:var(--text2); font-weight:500; margin-top:2px;">${buildInstallmentHintHtml(r, i)}</div>`;
     }
 
     div.innerHTML=`
@@ -1104,7 +1234,7 @@ function renderExpenseRows(){
       </div>
       <div class="expense-row-bottom">
         <select class="card-select" onchange="updateExpenseCard(${i},this.value)">${buildCardOptions(r.card||'')}</select>
-        <select class="card-select installment-select${isInst?' is-active':''}" onchange="updateExpenseInstallment(${i},this.value)">${buildInstallmentOptions(inst)}</select>
+        <select class="card-select installment-select${isInstActive?' is-active':''}" onchange="updateExpenseInstallment(${i},this.value)">${buildInstallmentOptions(inst)}</select>
         <div class="amount-input-wrap">
           <span class="yen-sym" style="${amountStyle}">¥</span>
           <input class="amount-input" type="number" min="0" value="${r.amount||''}" placeholder="0" style="${amountStyle}"
@@ -1115,6 +1245,31 @@ function renderExpenseRows(){
   });
 
   updateExpenseTotal();
+}
+
+function buildInstallmentHintHtml(r, i){
+  if(!r)return '';
+  const card=settings.cards.find(c=>c.name===r.card);
+  const amt=parseFloat(r.amount)||0;
+  if(isPartialInstallment(r)){
+    const pAmt=Math.min(parseFloat(r.partialAmount)||0, amt);
+    const pInst=parseInt(r.partialInstallments)||2;
+    const lump=Math.max(0, amt-pAmt);
+    const plan=calcInstallmentPlan(pAmt, pInst, card);
+    const monthlyAvg=Math.round(plan.totalWithFee/pInst);
+    const feeText=plan.appliedFee
+      ? `手数料込 ${fmtAmt(plan.totalWithFee)}（手数料 ${fmtAmt(plan.totalFee)}・年利${plan.apr}%）`
+      : `手数料なし`;
+    return `一括分 ${fmtAmt(lump)} ＋ 分割分 ${fmtAmt(pAmt)}（${pInst}回・${feeText}／月々 約${fmtAmt(monthlyAvg)}）<button type="button" class="partial-edit-btn" onclick="openPartialModalForRow(${i})">⚙ 変更</button>`;
+  }
+  const n=parseInt(r.installments)||1;
+  if(n<=1)return '';
+  const plan=calcInstallmentPlan(amt, n, card);
+  const monthlyAvg=Math.round(plan.totalWithFee/n);
+  if(plan.appliedFee){
+    return `※今月の集計から除外（引落月に自動計上）／ 手数料込総額 ${fmtAmt(plan.totalWithFee)}（元金 ${fmtAmt(plan.principal)}＋手数料 ${fmtAmt(plan.totalFee)}・年利${plan.apr}%）／ 月々 約${fmtAmt(monthlyAvg)} × ${n}回`;
+  }
+  return `※今月の集計から除外（引落月に自動計上）／ 総額 ${fmtAmt(plan.principal)}（手数料なし）／ 月々 約${fmtAmt(monthlyAvg)} × ${n}回`;
 }
 
 function renderIncomeRows(){
@@ -1182,7 +1337,12 @@ function updateExpenseCard(i,val){
   if(!monthData[key])monthData[key]=[];
   pushUndo();
   monthData[key][i].card=val;
-  updateExpenseTotal();updateSummary();scheduleAutoSave();
+  if(!val){
+    monthData[key][i].installments=1;
+    delete monthData[key][i].partialAmount;
+    delete monthData[key][i].partialInstallments;
+  }
+  renderExpenseRows();updateSummary();scheduleAutoSave();
   checkDuplicate(i);
 }
 function updateExpenseAmount(i,val){
@@ -1196,8 +1356,27 @@ function updateExpenseAmount(i,val){
 function updateExpenseInstallment(i,val){
   const key=getKey();
   if(!monthData[key])monthData[key]=[];
+  const r=monthData[key][i];
+  if(!r)return;
+  if(val==='partial'){
+    if(!r.card){
+      showToast('先にクレジットカードを選択してください','error');
+      renderExpenseRows();
+      return;
+    }
+    const amt=parseFloat(r.amount)||0;
+    if(amt<2){
+      showToast('先に金額（2円以上）を入力してください','error');
+      renderExpenseRows();
+      return;
+    }
+    openPartialModalForRow(i);
+    return;
+  }
   pushUndo();
-  monthData[key][i].installments=parseInt(val)||1;
+  r.installments=parseInt(val)||1;
+  delete r.partialAmount;
+  delete r.partialInstallments;
   renderExpenseRows();updateSummary();scheduleAutoSave();
   checkDuplicate(i);
 }
@@ -1205,11 +1384,192 @@ function updateInstallmentHint(i){
   const key=getKey();
   const r=(monthData[key]||[])[i];
   if(!r)return;
-  const n=parseInt(r.installments)||1;
-  if(n<=1)return;
   const hintEl=document.getElementById('inst-hint-'+i);
   if(!hintEl)return;
-  hintEl.innerHTML=`※今月の集計からは除外されます。月々 約${fmtAmt(Math.round((parseFloat(r.amount)||0)/n))} × ${n}回`;
+  hintEl.innerHTML=buildInstallmentHintHtml(r, i);
+}
+
+// ======================================================================
+// 一部分割（あとから分割）専用モーダル制御
+// ======================================================================
+let partialModalCtx=null;
+let addPaymentPartial=null; // { amount, installments }
+let addPayPrevInstValue='1';
+
+function openPartialModalCommon(opts){
+  partialModalCtx=opts;
+  const cardObj=settings.cards.find(c=>c.name===opts.cardName);
+  const aprStr=(parseFloat(cardObj?.apr)||0)>0
+    ? `実質年利 ${cardObj.apr}%（2回払い：${cardObj.twoPayFee?'年利適用':'無料'}）`
+    : '手数料設定なし（0%）';
+  document.getElementById('partial-inst-header').innerHTML=
+    `<strong>${escHtml(opts.itemName||'内容未設定')}</strong> ／ 元の金額：<strong>${fmtAmt(opts.totalAmount)}</strong><br>💳 ${escHtml(opts.cardName)}（${aprStr}）`;
+
+  const amtEl=document.getElementById('partial-inst-amount');
+  const cntEl=document.getElementById('partial-inst-count');
+  const defAmt=opts.initialPartialAmount && opts.initialPartialAmount>0 && opts.initialPartialAmount<opts.totalAmount
+    ? opts.initialPartialAmount
+    : Math.max(1, Math.floor(opts.totalAmount/2));
+  amtEl.value=defAmt;
+  amtEl.max=Math.max(1, Math.floor(opts.totalAmount)-1);
+  cntEl.innerHTML=buildPartialCountOptions(opts.initialPartialCount||3);
+  updatePartialModalPreview();
+  document.getElementById('partial-installment-modal').classList.add('open');
+}
+
+function openPartialModalForRow(rowIndex){
+  const key=getKey();
+  const r=(monthData[key]||[])[rowIndex];
+  if(!r)return;
+  const totalAmount=parseFloat(r.amount)||0;
+  if(!r.card||totalAmount<2){
+    showToast('カードと金額（2円以上）を設定してください','error');
+    renderExpenseRows();
+    return;
+  }
+  openPartialModalCommon({
+    mode:'row',
+    rowIndex,
+    totalAmount,
+    cardName:r.card,
+    itemName:r.item,
+    initialPartialAmount:isPartialInstallment(r)?parseFloat(r.partialAmount):0,
+    initialPartialCount:isPartialInstallment(r)?parseInt(r.partialInstallments):3
+  });
+}
+
+function openPartialModalForAdd(){
+  const totalAmount=parseFloat(document.getElementById('add-pay-amount')?.value)||0;
+  const cardName=document.getElementById('add-pay-card')?.value||'';
+  const itemName=(document.getElementById('add-pay-item')?.value||'').trim()||'新規支払い';
+  if(!cardName){
+    showToast('先にクレジットカードを選択してください','error');
+    document.getElementById('add-pay-installments').value='1';
+    return;
+  }
+  if(totalAmount<2){
+    showToast('先に金額（2円以上）を入力してください','error');
+    document.getElementById('add-pay-installments').value=addPayPrevInstValue||'1';
+    return;
+  }
+  openPartialModalCommon({
+    mode:'add',
+    totalAmount,
+    cardName,
+    itemName,
+    initialPartialAmount:addPaymentPartial?addPaymentPartial.amount:0,
+    initialPartialCount:addPaymentPartial?addPaymentPartial.installments:3
+  });
+}
+
+function updatePartialModalPreview(){
+  if(!partialModalCtx)return;
+  const box=document.getElementById('partial-inst-preview');
+  const total=partialModalCtx.totalAmount;
+  const pAmt=Math.round(parseFloat(document.getElementById('partial-inst-amount')?.value)||0);
+  const pCnt=parseInt(document.getElementById('partial-inst-count')?.value)||3;
+  const card=settings.cards.find(c=>c.name===partialModalCtx.cardName);
+
+  if(pAmt<=0 || pAmt>=total){
+    box.innerHTML=`<div class="partial-preview-row warn">分割する金額は 1円 〜 ${fmtAmt(total-1)} の範囲で入力してください</div>`;
+    return;
+  }
+  const lump=total-pAmt;
+  const plan=calcInstallmentPlan(pAmt, pCnt, card);
+  const firstPay=plan.amounts[0]||0;
+  const regularPay=plan.amounts[1]||firstPay;
+  const monthlyStr=firstPay===regularPay
+    ? `${fmtAmt(regularPay)} × ${pCnt}回`
+    : `初回 ${fmtAmt(firstPay)} ／ 2回目以降 ${fmtAmt(regularPay)}`;
+  const feeDetail=plan.appliedFee
+    ? `${fmtAmt(plan.totalFee)}（実質年利 ${plan.apr}%）`
+    : (pCnt===2 && (parseFloat(card?.apr)||0)>0 ? '¥0（2回払い無料）' : '¥0');
+
+  box.innerHTML=`
+    <div class="partial-preview-row"><span>一括で残る金額</span><strong>${fmtAmt(lump)}</strong></div>
+    <div class="partial-preview-row"><span>分割する金額（元金）</span><strong>${fmtAmt(pAmt)}</strong></div>
+    <div class="partial-preview-row"><span>分割手数料</span><strong>${feeDetail}</strong></div>
+    <div class="partial-preview-row accent"><span>分割払いの合計（${pCnt}回）</span><strong>${fmtAmt(plan.totalWithFee)}</strong></div>
+    <div class="partial-preview-row"><span>月々の支払目安</span><strong>${monthlyStr}</strong></div>`;
+}
+
+function confirmPartialModal(){
+  if(!partialModalCtx)return;
+  const ctx=partialModalCtx;
+  const total=ctx.totalAmount;
+  const pAmt=Math.round(parseFloat(document.getElementById('partial-inst-amount')?.value)||0);
+  const pCnt=parseInt(document.getElementById('partial-inst-count')?.value)||3;
+  if(pAmt<=0 || pAmt>=total){
+    showToast(`分割金額は1円〜${fmtAmt(total-1)}で入力してください`,'error');
+    return;
+  }
+  partialModalCtx=null;
+  closeModal('partial-installment-modal');
+
+  if(ctx.mode==='row'){
+    const key=getKey();
+    const r=(monthData[key]||[])[ctx.rowIndex];
+    if(r){
+      pushUndo();
+      r.installments='partial';
+      r.partialAmount=pAmt;
+      r.partialInstallments=pCnt;
+      renderExpenseRows();updateSummary();scheduleAutoSave();
+      showToast(`一部分割（${fmtAmt(pAmt)}・${pCnt}回）を設定しました`,'success');
+    }
+  }else if(ctx.mode==='add'){
+    addPaymentPartial={amount:pAmt, installments:pCnt};
+    addPayPrevInstValue='partial';
+    const instSel=document.getElementById('add-pay-installments');
+    if(instSel)instSel.value='partial';
+    renderAddPayPartialBar();
+  }
+}
+
+function cancelPartialModal(){
+  const ctx=partialModalCtx;
+  partialModalCtx=null;
+  closeModal('partial-installment-modal');
+  restorePartialCancelState(ctx);
+}
+
+function restorePartialCancelState(ctx){
+  if(!ctx)return;
+  if(ctx.mode==='row'){
+    renderExpenseRows();
+  }else if(ctx.mode==='add'){
+    const instSel=document.getElementById('add-pay-installments');
+    if(instSel){
+      instSel.value=addPaymentPartial?'partial':(addPayPrevInstValue==='partial'?'1':(addPayPrevInstValue||'1'));
+    }
+    renderAddPayPartialBar();
+  }
+}
+
+function renderAddPayPartialBar(){
+  const bar=document.getElementById('add-pay-partial-bar');
+  if(!bar)return;
+  const instVal=document.getElementById('add-pay-installments')?.value;
+  const cardName=document.getElementById('add-pay-card')?.value||'';
+  const total=parseFloat(document.getElementById('add-pay-amount')?.value)||0;
+  if(instVal!=='partial'||!addPaymentPartial||!cardName){
+    bar.style.display='none';
+    bar.innerHTML='';
+    return;
+  }
+  const card=settings.cards.find(c=>c.name===cardName);
+  const pAmt=addPaymentPartial.amount;
+  const pCnt=addPaymentPartial.installments;
+  const lump=total-pAmt;
+  if(total<=pAmt){
+    bar.style.display='';
+    bar.innerHTML=`<span class="add-pay-partial-text" style="color:var(--red);">⚠️ 分割額(${fmtAmt(pAmt)})が金額以上です</span><button type="button" class="partial-edit-btn" onclick="openPartialModalForAdd()">変更</button>`;
+    return;
+  }
+  const plan=calcInstallmentPlan(pAmt, pCnt, card);
+  const feeTxt=plan.appliedFee?`・手数料${fmtAmt(plan.totalFee)}`:'';
+  bar.style.display='';
+  bar.innerHTML=`<span class="add-pay-partial-text">✂️ 一括${fmtAmt(lump)} ＋ 分割${fmtAmt(pAmt)}(${pCnt}回${feeTxt})</span><button type="button" class="partial-edit-btn" onclick="openPartialModalForAdd()">変更</button>`;
 }
 
 // ======================================================================
@@ -1308,15 +1668,19 @@ function applyRecentPayment(idx) {
   // 金額は入力されないように空のままにする
   const amtEl = document.getElementById('add-pay-amount');
   amtEl.value = '';
-  // カードと分割回数を反映
+  addPaymentPartial = null;
+  // カードと分割回数を反映（一部分割履歴は金額未入力のため一括で初期化）
   const cardSel = document.getElementById('add-pay-card');
   const validCard = rec.card && settings.cards.some(c => c.name === rec.card) ? rec.card : '';
   cardSel.value = validCard;
   toggleAddPayInstallments(validCard);
   const instSel = document.getElementById('add-pay-installments');
   if (validCard) {
-    instSel.value = String(parseInt(rec.installments) || 1);
+    const instNum = rec.installments === 'partial' ? 1 : (parseInt(rec.installments) || 1);
+    instSel.value = String(instNum);
+    addPayPrevInstValue = String(instNum);
   }
+  renderAddPayPartialBar();
   amtEl.focus();
 }
 
@@ -1326,6 +1690,8 @@ function openAddPaymentModal() {
 
   document.getElementById('add-pay-amount').value = '';
   document.getElementById('add-pay-item').value = '';
+  addPaymentPartial = null;
+  addPayPrevInstValue = '1';
 
   const cardSel = document.getElementById('add-pay-card');
   let cardHtml = `<option value="">カードなし</option>`;
@@ -1337,6 +1703,7 @@ function openAddPaymentModal() {
   const instSel = document.getElementById('add-pay-installments');
   instSel.innerHTML = buildInstallmentOptions(1);
   instSel.disabled = true;
+  renderAddPayPartialBar();
 
   renderRecentPaymentChips();
   document.getElementById('add-payment-modal').classList.add('open');
@@ -1347,18 +1714,37 @@ function toggleAddPayInstallments(cardValue) {
   if (cardValue === '') {
     instSel.innerHTML = buildInstallmentOptions(1);
     instSel.disabled = true;
+    addPaymentPartial = null;
+    addPayPrevInstValue = '1';
   } else {
     instSel.disabled = false;
   }
+  renderAddPayPartialBar();
+}
+
+function onAddPayInstallmentChange(val) {
+  if (val === 'partial') {
+    openPartialModalForAdd();
+    return;
+  }
+  addPaymentPartial = null;
+  addPayPrevInstValue = val || '1';
+  renderAddPayPartialBar();
+}
+
+function onAddPayAmountOrCardChange() {
+  renderAddPayPartialBar();
 }
 
 function openCalcForAddPayment() {
   openCalc(val => {
     document.getElementById('add-pay-amount').value = val;
+    renderAddPayPartialBar();
   });
 }
 
 function recordPaymentHistory(year, monthOneBased, row, action = 'add') {
+  const isPartial = isPartialInstallment(row);
   const entry = {
     id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     action: action,
@@ -1369,7 +1755,9 @@ function recordPaymentHistory(year, monthOneBased, row, action = 'add') {
     item: (row.item || '').trim(),
     card: row.card || '',
     amount: parseFloat(row.amount) || 0,
-    installments: row.card ? (parseInt(row.installments) || 1) : 1,
+    installments: row.card ? (isPartial ? 'partial' : (parseInt(row.installments) || 1)) : 1,
+    partialAmount: isPartial ? (parseFloat(row.partialAmount) || 0) : 0,
+    partialInstallments: isPartial ? (parseInt(row.partialInstallments) || 0) : 0,
     merged: false,
     mergedTargetDay: null
   };
@@ -1402,11 +1790,15 @@ function renderHistoryPage() {
     const isDeleted = h.action === 'delete';
     const showYear = h.year && h.year !== nowYear ? `<span class="history-date-year">${h.year}</span>` : '';
     const dateLabel = `${h.month || ''}/${h.day || ''}`;
-    const inst = parseInt(h.installments) || 1;
-    const instBadge = (h.card && inst > 1) ? `<span class="history-badge inst">${inst}回</span>` : '';
+    const isPartial = h.card && h.installments === 'partial' && (h.partialInstallments || 0) >= 2;
+    const inst = isPartial ? 1 : (parseInt(h.installments) || 1);
+    const instBadge = isPartial
+      ? `<span class="history-badge inst">一部分割 ${h.partialInstallments}回</span>`
+      : ((h.card && inst > 1) ? `<span class="history-badge inst">${inst}回</span>` : '');
     const deletedBadge = isDeleted ? `<span class="history-badge deleted">削除</span>` : '';
     const mergedBadge = (!isDeleted && h.merged) ? `<span class="history-badge merged">合算済</span>` : '';
     const cardText = h.card ? `💳 ${escHtml(h.card)}` : 'カードなし';
+    const partialNote = isPartial && h.partialAmount > 0 ? `<span>(うち分割 ${fmtAmt(h.partialAmount)})</span>` : '';
     const mergedNote = (!isDeleted && h.merged && h.mergedTargetDay) ? `<span>(${h.month}/${h.mergedTargetDay}分へ合算)</span>` : '';
     const addedText = fmtHistoryAddedAt(h.addedAt);
     const timePrefix = isDeleted ? '削除' : '追加';
@@ -1420,7 +1812,7 @@ function renderHistoryPage() {
             ${deletedBadge}${instBadge}${mergedBadge}
           </div>
           <div class="history-sub">
-            <span>${cardText}</span>${mergedNote}${addedHtml}
+            <span>${cardText}</span>${partialNote}${mergedNote}${addedHtml}
           </div>
         </div>
         <div class="history-amount${isDeleted ? ' is-deleted' : ''}">${fmtAmt(h.amount || 0)}</div>
@@ -1439,6 +1831,15 @@ function submitAddPayment() {
   const amount = parseFloat(amtVal) || 0;
   if (amount <= 0) { showToast('金額を入力してください', 'error'); return; }
 
+  const isPartial = !!(card && inst === 'partial');
+  if (isPartial) {
+    if (!addPaymentPartial || addPaymentPartial.amount <= 0 || addPaymentPartial.amount >= amount) {
+      showToast('一部分割の金額（元の金額未満）を設定してください', 'error');
+      openPartialModalForAdd();
+      return;
+    }
+  }
+
   const day = parseInt(dayVal) || getAddPaymentDay();
 
   const key = getKey();
@@ -1451,15 +1852,20 @@ function submitAddPayment() {
     item: item,
     card: card,
     amount: amount,
-    installments: card ? (parseInt(inst) || 1) : 1
+    installments: card ? (isPartial ? 'partial' : (parseInt(inst) || 1)) : 1
   };
+  if (isPartial) {
+    newRow.partialAmount = addPaymentPartial.amount;
+    newRow.partialInstallments = addPaymentPartial.installments;
+  }
 
   monthData[key].push(newRow);
   const newIdx = monthData[key].length - 1;
 
-  recordRecentPayment(newRow.item, newRow.card, newRow.installments);
+  recordRecentPayment(newRow.item, newRow.card, isPartial ? 1 : newRow.installments);
   const historyId = recordPaymentHistory(currentYear, currentMonth + 1, newRow);
 
+  addPaymentPartial = null;
   closeModal('add-payment-modal');
   renderKakeibo();
   scheduleAutoSave();
@@ -1480,7 +1886,7 @@ function deleteExpense(i) {
   if (!r) return;
 
   pendingDeleteInfo = { type: 'current', key: key, index: i };
-  const isInst = (parseInt(r.installments) || 1) > 1;
+  const isInst = isPartialInstallment(r) || (parseInt(r.installments) || 1) > 1;
 
   document.getElementById('delete-confirm-msg').innerHTML =
     `「<span style="font-weight:700;">${escHtml(r.item || '未設定')}</span>」の支出（${fmtAmt(r.amount)}）を削除しますか？`;
@@ -1550,6 +1956,7 @@ function checkDuplicate(i, historyId=null){
   const rows=monthData[key]||[];
   const cur=rows[i];
   if(!cur||!cur.item||!cur.card||!cur.amount)return;
+  if(isPartialInstallment(cur))return;
   const curN=parseInt(cur.installments)||1;
 
   const curCard=settings.cards.find(c=>c.name===cur.card);
@@ -1560,6 +1967,7 @@ function checkDuplicate(i, historyId=null){
     if(j===i)continue;
     const prev=rows[j];
     if(!prev||!prev.item||!prev.card)continue;
+    if(isPartialInstallment(prev))continue;
     if(prev.card!==cur.card)continue;
     if(prev.item.trim()!==cur.item.trim())continue;
     const prevN=parseInt(prev.installments)||1;
@@ -1610,9 +2018,18 @@ function calcMonthExpenseTotal(){
   const key=getKey();
   const rows=monthData[key]||[];
 
-  // 1. 今月の一括（分割回数<=1）の合計
-  let total = rows.filter(r => (parseInt(r.installments)||1) <= 1)
-                  .reduce((s,r)=>s+(parseFloat(r.amount)||0),0);
+  // 1. 今月の一括払い合計（一部分割行は「一括で残る金額」のみ加算、全額分割親行は除外）
+  let total = rows.reduce((s, r) => {
+    const amt = parseFloat(r.amount) || 0;
+    if (isPartialInstallment(r)) {
+      const pAmt = Math.min(parseFloat(r.partialAmount) || 0, amt);
+      return s + Math.max(0, amt - pAmt);
+    }
+    if ((parseInt(r.installments) || 1) <= 1) {
+      return s + amt;
+    }
+    return s;
+  }, 0);
 
   // 2. 今月の分割払い引き落とし額の自動収集分を合算
   const autoInstallments = getInstallmentsForMonth(currentYear, currentMonth);
@@ -1732,6 +2149,56 @@ function buildSimEvents(startBal){
       const amt=parseFloat(r.amount)||0;
       if(amt<=0)return;
 
+      if (isPartialInstallment(r)) {
+        const partialAmt = Math.min(parseFloat(r.partialAmount) || 0, amt);
+        const partialInst = parseInt(r.partialInstallments) || 2;
+        const lumpAmt = Math.max(0, amt - partialAmt);
+        // 1) 一括で残る金額を通常の引き落とし月へ加算
+        if (lumpAmt > 0) {
+          const { year: py, month: pm } = getPayYearMonth(y, month, useDay, card.closeDay);
+          const billingKey = `${r.card}|${py}-${pad(pm + 1)}`;
+          const b = ensureBilling(billingKey);
+          b.total += lumpAmt;
+          b.items.push({
+            kind: 'partial_lump',
+            useYear: y,
+            useMonth: m,
+            useDay: useDay,
+            item: (r.item || '').trim() || '内容未設定',
+            amount: lumpAmt,
+            badge: '一部分割(一括分)',
+            totalAmount: amt
+          });
+        }
+        // 2) 分割払いにする金額を手数料込みで各引き落とし月へ加算
+        if (partialAmt > 0) {
+          const schedule = getInstallmentSchedule(y, month, useDay, r.card, partialAmt, partialInst);
+          schedule.forEach(item => {
+            const billingKey = `${r.card}|${item.year}-${pad(item.month + 1)}`;
+            const b = ensureBilling(billingKey);
+            b.total += item.amount;
+            b.items.push({
+              kind: 'installment',
+              isPartial: true,
+              useYear: y,
+              useMonth: m,
+              useDay: useDay,
+              item: (r.item || '').trim() || '内容未設定',
+              amount: item.amount,
+              fee: item.fee,
+              principalTotal: item.principalTotal,
+              totalFee: item.totalFee,
+              totalWithFee: item.totalWithFee,
+              apr: item.apr,
+              appliedFee: item.appliedFee,
+              badge: `一部分割 ${item.countStr}`,
+              totalAmount: item.principalTotal
+            });
+          });
+        }
+        return;
+      }
+
       const inst = parseInt(r.installments)||1;
       if (inst > 1) {
         const schedule = getInstallmentSchedule(y, month, useDay, r.card, amt, inst);
@@ -1741,13 +2208,20 @@ function buildSimEvents(startBal){
           b.total+=item.amount;
           b.items.push({
             kind:'installment',
+            isPartial:false,
             useYear:y,
             useMonth:m,
             useDay:useDay,
             item:(r.item||'').trim()||'内容未設定',
             amount:item.amount,
+            fee:item.fee,
+            principalTotal:item.principalTotal,
+            totalFee:item.totalFee,
+            totalWithFee:item.totalWithFee,
+            apr:item.apr,
+            appliedFee:item.appliedFee,
             badge:item.countStr,
-            totalAmount:amt
+            totalAmount:item.principalTotal
           });
         });
       } else {
@@ -1895,13 +2369,22 @@ function openSimCardDetailModal(idx){
     <div class="sim-detail-meta">${payDateStr} ／ ${closeStr}締め ／ ${items.length}件</div>`;
 
   const nowYear=new Date().getFullYear();
+  const totalFeeInBill=items.reduce((s,it)=>s+(parseFloat(it.fee)||0),0);
   const rowsHtml=items.map(it=>{
     const yearHtml=it.useYear&&it.useYear!==nowYear?`<span class="sim-detail-year">${it.useYear}</span>`:'';
     let badgeHtml='';
     let subHtml='';
     if(it.kind==='installment'){
       badgeHtml=`<span class="sim-detail-badge inst">${escHtml(it.badge)}</span>`;
-      if(it.totalAmount)subHtml=`<div class="sim-detail-sub">分割総額 ${fmtAmt(it.totalAmount)}</div>`;
+      const pTotal=it.principalTotal||it.totalAmount||0;
+      if(it.fee>0){
+        subHtml=`<div class="sim-detail-sub">うち手数料 ${fmtAmt(it.fee)} ／ 元金 ${fmtAmt(pTotal)}（手数料込 ${fmtAmt(it.totalWithFee||pTotal)}・年利${it.apr}%）</div>`;
+      }else if(pTotal>0){
+        subHtml=`<div class="sim-detail-sub">${it.isPartial?'分割元金':'元金総額'} ${fmtAmt(pTotal)}（手数料なし）</div>`;
+      }
+    }else if(it.kind==='partial_lump'){
+      badgeHtml=`<span class="sim-detail-badge partial-lump">${escHtml(it.badge||'一部分割(一括分)')}</span>`;
+      if(it.totalAmount)subHtml=`<div class="sim-detail-sub">元金額 ${fmtAmt(it.totalAmount)} のうち一括精算分</div>`;
     }else if(it.kind==='fixed'){
       badgeHtml=`<span class="sim-detail-badge fixed">定額</span>`;
       subHtml=`<div class="sim-detail-sub">毎月の定額クレカ払い</div>`;
@@ -1920,9 +2403,15 @@ function openSimCardDetailModal(idx){
       </div>`;
   }).join('');
 
+  const feeSummarySub=totalFeeInBill>0
+    ? `<div class="sim-detail-summary-sub">（うち分割手数料合計 ${fmtAmt(totalFeeInBill)}）</div>`
+    : '';
   document.getElementById('sim-card-detail-body').innerHTML=`
     <div class="sim-detail-summary">
-      <div class="sim-detail-summary-label">今回の引き落とし合計</div>
+      <div>
+        <div class="sim-detail-summary-label">今回の引き落とし合計</div>
+        ${feeSummarySub}
+      </div>
       <div class="sim-detail-summary-total">−${fmtAmt(total)}</div>
     </div>
     <div class="sim-detail-list">${rowsHtml||'<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px;">内訳がありません</div>'}</div>`;
@@ -1979,9 +2468,21 @@ function renderSettingsPage(){
   settings.cards.forEach((c,i)=>{
     const div=document.createElement('div');div.className='settings-item';
     const closeDayStr=fmtCloseDay(c.closeDay);
+    const aprNum=parseFloat(c.apr)||0;
+    const aprLine=aprNum>0
+      ? `<div class="settings-item-sub">分割手数料：実質年利 ${aprNum}%（2回払い：${c.twoPayFee?'年利適用':'無料'}）</div>`
+      : '';
+    const detailParts=[];
+    if(c.last4)detailParts.push(`下4桁：${escHtml(c.last4)}`);
+    if(c.expiry)detailParts.push(`有効期限：${escHtml(c.expiry)}`);
+    if(c.cvv)detailParts.push(`セキュリティコード：${escHtml(c.cvv)}`);
+    const detailLine=detailParts.length
+      ? `<div class="settings-item-sub">${detailParts.join(' ／ ')}</div>`
+      : '';
     div.innerHTML=`<div class="settings-item-info">
       <div class="settings-item-name">${escHtml(c.name)}</div>
       <div class="settings-item-sub">締め：${closeDayStr} ／ 引落：翌月${c.day}日 ／ 土日祝は${c.holiday==='next'?'翌平日':'前の平日'}</div>
+      ${aprLine}${detailLine}
     </div><div class="settings-item-actions">
       <button class="settings-btn edit" onclick="openEditModal('cc',${i})">編集</button>
       <button class="settings-btn del" onclick="removeCCSetting(${i})">削除</button>
@@ -2046,12 +2547,14 @@ function openEditModal(type,idx){
     title=isNew?'カードを追加':'カードを編集';
     const isLast=(data?.closeDay==='last'||data?.closeDay===0||data?.closeDay===99);
     const closeDayVal=isLast?'':(data?.closeDay||10);
+    const aprVal=(data?.apr!==undefined && data?.apr!==null && parseFloat(data.apr)>0)?data.apr:'';
+    const twoPayFee=!!data?.twoPayFee;
     bodyHtml=`
       <div class="form-row">
         <label class="form-label">カード名</label>
         <input type="text" class="form-input" id="em-name" value="${escHtml(data?.name||'')}" placeholder="例：楽天カード">
       </div>
-      <div class="form-row-3col">
+      <div class="form-row-3col" style="margin-bottom:14px;">
         <div>
           <label class="form-label">締め日</label>
           <input type="number" class="form-input" id="em-close-day" min="1" max="28" value="${closeDayVal}" placeholder="例：15" ${isLast?'disabled':''}>
@@ -2069,6 +2572,33 @@ function openEditModal(type,idx){
             <option value="next" ${data?.holiday!=='prev'?'selected':''}>翌平日</option>
             <option value="prev" ${data?.holiday==='prev'?'selected':''}>前の平日</option>
           </select>
+        </div>
+      </div>
+      <div class="form-row-2col">
+        <div>
+          <label class="form-label">分割手数料（実質年利 %）</label>
+          <input type="number" class="form-input" id="em-apr" min="0" max="100" step="0.01" value="${aprVal}" placeholder="例：15.0（未入力は0%）">
+        </div>
+        <div>
+          <label class="form-label">2回払いの手数料</label>
+          <select class="form-input" id="em-two-pay-fee">
+            <option value="free" ${!twoPayFee?'selected':''}>なし（無料）</option>
+            <option value="apply" ${twoPayFee?'selected':''}>あり（年利適用）</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-3col" style="margin-bottom:0;">
+        <div>
+          <label class="form-label">下4桁</label>
+          <input type="text" class="form-input" id="em-last4" maxlength="4" inputmode="numeric" value="${escHtml(data?.last4||'')}" placeholder="1234">
+        </div>
+        <div>
+          <label class="form-label">有効期限</label>
+          <input type="text" class="form-input" id="em-expiry" maxlength="5" value="${escHtml(data?.expiry||'')}" placeholder="MM/YY">
+        </div>
+        <div>
+          <label class="form-label">セキュリティコード</label>
+          <input type="text" class="form-input" id="em-cvv" maxlength="4" inputmode="numeric" value="${escHtml(data?.cvv||'')}" placeholder="123">
         </div>
       </div>`;
   }else if(type==='fixed'){
@@ -2152,15 +2682,21 @@ function saveEditModal(type,idx){
   if(type==='cc'){
     const isLast=document.getElementById('em-close-last')?.checked;
     let closeDay=isLast?'last':(parseInt(document.getElementById('em-close-day')?.value)||10);
+    const apr=Math.max(0, parseFloat(document.getElementById('em-apr')?.value)||0);
+    const twoPayFee=(document.getElementById('em-two-pay-fee')?.value==='apply');
+    const last4=(document.getElementById('em-last4')?.value||'').trim().slice(0,4);
+    const expiry=(document.getElementById('em-expiry')?.value||'').trim().slice(0,5);
+    const cvv=(document.getElementById('em-cvv')?.value||'').trim().slice(0,4);
+    const cardObj={name,closeDay,day,holiday,apr,twoPayFee,last4,expiry,cvv};
     if(idx===null){
       if(settings.cards.find(c=>c.name===name)){showToast('同名のカードが既にあります','error');return;}
-      settings.cards.push({name,closeDay,day,holiday});
+      settings.cards.push(cardObj);
     }else{
       const oldName=settings.cards[idx].name;
       if(oldName!==name && settings.cards.find((c,ci)=>ci!==idx && c.name===name)){
         showToast('同名のカードが既にあります','error');return;
       }
-      settings.cards[idx]={name,closeDay,day,holiday};
+      settings.cards[idx]=cardObj;
       if(oldName!==name){
         settings.fixed.forEach(f=>{
           if(getFixedPayType(f)==='card' && f.card===oldName)f.card=name;
@@ -2314,6 +2850,11 @@ function calcUse(){
 function resetModalTransform(ov){
   if(!ov)return;
   if(ov._closeTimer){clearTimeout(ov._closeTimer);ov._closeTimer=null;}
+  if(ov.id==='partial-installment-modal' && partialModalCtx){
+    const ctx=partialModalCtx;
+    partialModalCtx=null;
+    restorePartialCancelState(ctx);
+  }
   const modal=ov.querySelector&&ov.querySelector('.modal');
   ov.style.background='';
   if(modal){
