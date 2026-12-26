@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kakeibo-20261219-021551';
-const ASSET_VER = '20261219-021551';
+const CACHE_NAME = 'kakeibo-20261226-202219';
+const ASSET_VER = '20261226-202219';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
