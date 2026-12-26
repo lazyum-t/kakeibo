@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="app-version" content="20261219-021551">
+<meta name="app-version" content="20261226-202219">
 <title>家計簿</title>
 <script>
 (()=>{
-  const V="20261219-021551",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
+  const V="20261226-202219",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
   try{
     const u=new URL(location.href);
     if(u.searchParams.has("_v")){
@@ -183,6 +183,16 @@
   .expense-row.is-installment{background:var(--accent-light);}
   .expense-row.is-partial{background:#F5F8FF;border-left:3px solid var(--accent);}
   .expense-row.is-fixed-card{background:var(--purple-light);}
+  .expense-row.is-batch-locked{background:var(--surface2);opacity:.78;}
+  .expense-row.is-batch-locked .item-input,
+  .expense-row.is-batch-locked .amount-input,
+  .expense-row.is-batch-locked .day-badge input{color:var(--text2);}
+  .batch-source-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+  .batch-source-chip{font-size:10.5px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:2px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ic-fixed-total-row{margin-bottom:10px;}
+  .ic-fixed-total-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;}
+  .ic-fixed-total-head .form-label{margin-bottom:0;}
+  .ic-batch-delete-wrap{margin-top:4px;}
   .partial-edit-btn{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 7px;border:1px solid rgba(37,99,235,.35);background:#fff;color:var(--accent);border-radius:10px;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer;vertical-align:middle;}
   .partial-edit-btn:active{background:var(--accent-light);}
   .add-pay-partial-bar{margin-top:6px;padding:6px 9px;background:var(--accent-light);border:1px solid rgba(37,99,235,.22);border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;color:var(--accent);}
@@ -279,12 +289,29 @@
 
   /* クレカ請求内訳モーダル */
   .sim-detail-meta{font-size:11.5px;color:var(--text2);margin-top:4px;font-weight:500;}
-  .sim-detail-summary{display:flex;align-items:center;justify-content:space-between;background:var(--accent-light);border:1px solid rgba(37,99,235,.18);border-radius:12px;padding:11px 14px;margin-bottom:12px;}
+  .sim-detail-summary{display:flex;align-items:center;justify-content:space-between;background:var(--accent-light);border:1px solid rgba(37,99,235,.18);border-radius:12px;padding:11px 14px;margin-bottom:10px;}
   .sim-detail-summary-label{font-size:12px;font-weight:700;color:var(--accent);}
   .sim-detail-summary-total{font-size:18px;font-weight:900;color:var(--red);}
+  .sim-detail-selected-banner{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border:1.5px solid rgba(37,99,235,.38);border-radius:11px;padding:9px 13px;margin-bottom:10px;}
+  .sim-detail-selected-label{font-size:12px;font-weight:700;color:#1D4ED8;}
+  .sim-detail-selected-total{font-size:17px;font-weight:900;color:#1D4ED8;}
   .sim-detail-list{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface);}
-  .sim-detail-row{display:grid;grid-template-columns:46px 1fr auto;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);gap:10px;}
+  .sim-detail-select-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:0 2px;}
+  .sim-detail-select-hint{font-size:11.5px;font-weight:700;color:var(--text2);}
+  .sim-detail-select-hint strong{color:var(--accent);}
+  .sim-detail-select-all-btn{border:1px solid var(--border);background:var(--surface);color:var(--accent);border-radius:8px;padding:4px 10px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;}
+  .sim-detail-select-all-btn:active{background:var(--accent-light);border-color:var(--accent);}
+  .sim-detail-row{display:grid;grid-template-columns:46px 1fr auto;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);gap:10px;transition:background .12s;}
+  .sim-detail-row.has-check{grid-template-columns:22px 46px 1fr auto;gap:8px;}
+  .sim-detail-row.is-selectable{cursor:pointer;}
+  .sim-detail-row.is-selected{background:var(--accent-light);}
   .sim-detail-row:last-child{border-bottom:none;}
+  .sim-detail-check{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;margin:0;flex-shrink:0;}
+  .sim-detail-check-spacer{width:18px;height:18px;flex-shrink:0;}
+  .sim-detail-badge.batch{background:#DBEAFE;color:#1D4ED8;border:1px solid rgba(37,99,235,.28);}
+  .sim-detail-row-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
+  .sim-detail-edit-btn{border:1px solid rgba(37,99,235,.35);background:#fff;color:var(--accent);border-radius:8px;padding:2px 7px;font-family:inherit;font-size:10px;font-weight:700;cursor:pointer;}
+  .sim-detail-edit-btn:active{background:var(--accent-light);}
   .sim-detail-date{width:46px;min-height:32px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--text2);line-height:1.15;}
   .sim-detail-year{font-size:8.5px;color:var(--text3);}
   .sim-detail-info{min-width:0;}
@@ -649,6 +676,13 @@
         <button type="button" class="ic-mode-btn active" id="ic-mode-fixed" onclick="setInstConfigMode('fixed')">定額（端数は初月）</button>
         <button type="button" class="ic-mode-btn" id="ic-mode-custom" onclick="setInstConfigMode('custom')">毎月個別入力</button>
       </div>
+      <div id="ic-batch-fixed-total-row" class="ic-fixed-total-row" style="display:none;">
+        <div class="ic-fixed-total-head">
+          <label class="form-label" for="ic-batch-fixed-total">分割払いの合計金額（手数料込み・円）</label>
+          <button type="button" class="ic-reset-btn" onclick="resetBatchFixedTotalToPrincipal()">↺ 元金に戻す</button>
+        </div>
+        <input type="number" class="form-input" id="ic-batch-fixed-total" min="1" placeholder="手数料込みの合計金額" oninput="onBatchFixedTotalInput(this.value)">
+      </div>
       <div id="ic-fixed-preview" class="partial-preview-box"></div>
       <div id="ic-custom-section" style="display:none;">
         <div class="ic-status-bar">
@@ -665,14 +699,17 @@
     <div class="modal-footer">
       <div class="modal-btn-row">
         <button class="modal-btn-ghost" onclick="cancelInstallmentConfigModal()">キャンセル</button>
-        <button class="modal-btn-primary" onclick="confirmInstallmentConfigModal()">この内容で確定</button>
+        <button class="modal-btn-primary" id="ic-confirm-btn" onclick="confirmInstallmentConfigModal()">この内容で確定</button>
+      </div>
+      <div id="ic-batch-delete-wrap" class="ic-batch-delete-wrap" style="display:none;">
+        <button type="button" class="modal-btn-danger" onclick="triggerDeleteEditingBatch()">🗑 まとめ分割を解除（元の明細に戻す）</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- 削除確認カスタムダイアログ -->
-<div class="modal-overlay" id="delete-confirm-custom-modal">
+<div class="modal-overlay" id="delete-confirm-custom-modal" style="z-index:240;">
   <div class="modal">
     <div class="modal-handle"></div>
     <div class="modal-title">🗑 削除の確認</div>
@@ -757,7 +794,7 @@
     <div class="modal-handle"></div>
     <div class="modal-title" id="sim-card-detail-title">💳 引き落とし内訳</div>
     <div class="modal-body" id="sim-card-detail-body"></div>
-    <div class="modal-footer">
+    <div class="modal-footer" id="sim-card-detail-footer">
       <button class="modal-btn-ghost" onclick="closeModal('sim-card-detail-modal')">閉じる</button>
     </div>
   </div>
@@ -813,6 +850,7 @@ let currentSubTab='expense';
 
 let monthData={};
 let incomeData={};
+let batchInstallments=[];
 let lastOpenedDate='';
 let recentPayments=[];
 const RECENT_PAYMENTS_MAX=10;
@@ -919,6 +957,85 @@ function normalizeSettings(){
   settings.fixed.forEach(f => {
     if (!f.payType) f.payType = 'bank';
   });
+  normalizeBatchInstallments();
+}
+
+function normalizeBatchInstallments(){
+  if (!Array.isArray(batchInstallments)) batchInstallments = [];
+  batchInstallments = batchInstallments.filter(b => b && typeof b === 'object' && b.id && b.card && (parseInt(b.count) || 0) >= 2);
+  const validIds = new Set(batchInstallments.map(b => b.id));
+  Object.keys(monthData || {}).forEach(k => {
+    (monthData[k] || []).forEach(r => {
+      if (r && r.batchId && !validIds.has(r.batchId)) {
+        delete r.batchId;
+      }
+    });
+  });
+}
+
+function getBatchById(batchId){
+  return (batchInstallments || []).find(b => b.id === batchId) || null;
+}
+
+function getFixedExcludedBatch(monthKey, fixedName, cardName){
+  return (batchInstallments || []).find(b =>
+    b.card === cardName &&
+    Array.isArray(b.sources) &&
+    b.sources.some(s => s && s.kind === 'fixed' && s.monthKey === monthKey && s.fixedName === fixedName)
+  ) || null;
+}
+
+function isFixedExcludedByBatch(monthKey, fixedName, cardName){
+  return !!getFixedExcludedBatch(monthKey, fixedName, cardName);
+}
+
+function getBatchInstallmentSchedule(batch){
+  if (!batch) return [];
+  const count = parseInt(batch.count) || 1;
+  const card = settings.cards.find(c => c.name === batch.card);
+  if (!card || count <= 1) return [];
+  const principal = Math.max(0, Math.round(parseFloat(batch.originalPrincipal) || 0));
+  const useCustom = batch.mode === 'custom' && Array.isArray(batch.customAmounts) && batch.customAmounts.length === count;
+  const fixedTotal = Math.max(0, Math.round(parseFloat(batch.fixedTotal !== undefined ? batch.fixedTotal : principal) || 0));
+  const amounts = useCustom
+    ? batch.customAmounts.map(v => Math.max(0, Math.round(parseFloat(v) || 0)))
+    : computeInstallmentAmounts(fixedTotal, count);
+  const totalScheduled = amounts.reduce((s, a) => s + a, 0);
+  const diffFromPrincipal = totalScheduled - principal;
+
+  let py = parseInt(batch.startYear);
+  let pm = parseInt(batch.startMonth);
+  if (isNaN(py) || isNaN(pm)) {
+    const parts = String(batch.billingYm || '').split('-').map(Number);
+    py = parts[0] || new Date().getFullYear();
+    pm = (parts[1] || 1) - 1;
+  }
+
+  const schedule = [];
+  for (let i = 0; i < count; i++) {
+    let curMonth = pm + i;
+    let curYear = py;
+    while (curMonth > 11) {
+      curMonth -= 12;
+      curYear++;
+    }
+    const actualPayDate = adjustDate(curYear, curMonth, card.day, card.holiday);
+    schedule.push({
+      year: curYear,
+      month: curMonth,
+      day: actualPayDate.getDate(),
+      date: actualPayDate,
+      amount: amounts[i],
+      principalTotal: principal,
+      totalScheduled,
+      diffFromPrincipal,
+      isCustom: useCustom,
+      countStr: `${i + 1}/${count}回目`,
+      index: i + 1,
+      total: count
+    });
+  }
+  return schedule;
 }
 
 // 分割払い：合計金額を回数で均等割り（端数は初月に上乗せ）
@@ -1071,6 +1188,31 @@ function getInstallmentsForMonth(targetYear, targetMonth) {
     });
   });
 
+  // まとめ分割（batchInstallments）から当月引き落とし分を収集
+  (batchInstallments || []).forEach(batch => {
+    const schedule = getBatchInstallmentSchedule(batch);
+    const matched = schedule.find(s => s.year === targetYear && s.month === targetMonth);
+    if (matched) {
+      list.push({
+        isBatch: true,
+        batchId: batch.id,
+        item: batch.title || `まとめ分割（${(batch.sources || []).length}件）`,
+        card: batch.card,
+        amount: matched.amount,
+        principalTotal: matched.principalTotal,
+        totalScheduled: matched.totalScheduled,
+        isCustom: matched.isCustom,
+        isPartial: false,
+        countStr: `まとめ分割 ${matched.countStr}`,
+        index: matched.index,
+        total: matched.total,
+        dueDate: matched.day,
+        parentTotalAmount: matched.totalScheduled,
+        sourceCount: (batch.sources || []).length
+      });
+    }
+  });
+
   list.sort((a, b) => a.dueDate - b.dueDate);
   return list;
 }
@@ -1155,15 +1297,23 @@ function renderExpenseRows(){
     div.className = 'expense-row is-installment';
     div.style.borderLeft = '4px solid var(--accent)';
     const modeTag = item.isCustom ? '個別入力 / ' : '';
-    const subText = `${modeTag}${item.isPartial ? '分割元金' : '元金'} ${fmtAmt(item.principalTotal)}`;
+    const subText = item.isBatch
+      ? `${modeTag}元金 ${fmtAmt(item.principalTotal)}${item.totalScheduled !== item.principalTotal ? `→計 ${fmtAmt(item.totalScheduled)}` : ''}（${item.sourceCount || 0}件）`
+      : `${modeTag}${item.isPartial ? '分割元金' : '元金'} ${fmtAmt(item.principalTotal)}`;
+    const rightActionHtml = item.isBatch
+      ? `<div style="display:flex;align-items:center;gap:2px;flex-shrink:0;">
+           <button class="edit-icon-btn" style="color:var(--accent);" onclick="openInstallmentModalForBatch('${escHtml(item.batchId)}')" title="まとめ分割を編集">⚙</button>
+           <button class="del-btn" onclick="confirmDeleteBatchInstallment('${escHtml(item.batchId)}')" title="まとめ分割を解除して元に戻す">✕</button>
+         </div>`
+      : `<button class="del-btn" onclick="deleteParentInstallment('${item.parentKey}', ${item.parentIndex}, '${escHtml(item.item)}', ${item.parentTotalAmount})" title="この分割払いの元データを削除">✕</button>`;
     div.innerHTML = `
-      <div class="expense-row-top">
+      <div class="expense-row-top" ${item.isBatch ? 'style="grid-template-columns:36px 1fr auto;"' : ''}>
         <div class="day-badge" style="background:var(--accent-light); border-color:var(--accent); color:var(--accent);">${item.dueDate}</div>
         <div style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px; flex:1; min-width:0; overflow:hidden;">
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(item.item || '内容未設定')}</span>
           <span style="font-size:10px; background:var(--accent); color:#fff; padding:2px 6px; border-radius:10px; font-weight:700; flex-shrink:0;">${escHtml(item.countStr)}</span>
         </div>
-        <button class="del-btn" onclick="deleteParentInstallment('${item.parentKey}', ${item.parentIndex}, '${escHtml(item.item)}', ${item.parentTotalAmount})" title="この分割払いの元データを削除">✕</button>
+        ${rightActionHtml}
       </div>
       <div class="expense-row-bottom">
         <div style="font-size:11px; color:var(--text2); display:flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
@@ -1192,18 +1342,26 @@ function renderExpenseRows(){
   if (fixedCardList.length > 0) {
     fixedCardSec.style.display = '';
     fixedCardList.forEach(item => {
+      const excludedBatch = getFixedExcludedBatch(key, item.name, item.card);
       const div = document.createElement('div');
-      div.className = 'expense-row is-fixed-card';
-      div.style.borderLeft = '4px solid var(--purple)';
+      div.className = 'expense-row is-fixed-card' + (excludedBatch ? ' is-batch-locked' : '');
+      div.style.borderLeft = excludedBatch ? '4px solid var(--accent)' : '4px solid var(--purple)';
       const cardLabel = item.card
         ? (item.cardExists ? `💳 ${escHtml(item.card)}（利用）` : `⚠️ ${escHtml(item.card)}（未登録）`)
         : '⚠️ カード未設定';
+      const batchBadge = excludedBatch
+        ? `<span style="font-size:9.5px; background:var(--accent); color:#fff; padding:2px 6px; border-radius:10px; font-weight:700; flex-shrink:0;">まとめ分割済</span>`
+        : '';
+      const batchHint = excludedBatch
+        ? `<div class="installment-hint" style="color:var(--text2); font-weight:500;">※まとめ分割（${excludedBatch.count}回）に組込済のため今月の定額集計から除外 <button type="button" class="partial-edit-btn" onclick="openInstallmentModalForBatch('${escHtml(excludedBatch.id)}')">⚙ 変更・解除</button></div>`
+        : '';
       div.innerHTML = `
         <div class="expense-row-top">
           <div class="day-badge" style="background:var(--purple-light); border-color:var(--purple); color:var(--purple);">${item.day}</div>
           <div style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:6px; flex:1; min-width:0; overflow:hidden;">
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(item.name || '定額クレカ')}</span>
             <span style="font-size:10px; background:var(--purple); color:#fff; padding:2px 6px; border-radius:10px; font-weight:700; flex-shrink:0;">定額</span>
+            ${batchBadge}
           </div>
           <button class="edit-icon-btn" onclick="openEditModal('fixed', ${item.origIdx})" title="定額支払いを編集">✎</button>
         </div>
@@ -1211,11 +1369,11 @@ function renderExpenseRows(){
           <div style="font-size:11px; color:var(--text2); display:flex; align-items:center; gap:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; grid-column:span 2;">
             ${cardLabel}
           </div>
-          <div class="amount-input-wrap" style="color:var(--purple); font-weight:700;">
-            <span class="yen-sym" style="color:var(--purple);">¥</span>
+          <div class="amount-input-wrap" style="color:${excludedBatch ? 'var(--text2)' : 'var(--purple)'}; font-weight:700;">
+            <span class="yen-sym" style="color:${excludedBatch ? 'var(--text3)' : 'var(--purple)'};">¥</span>
             <span style="font-size:14px;">${(item.amount).toLocaleString('ja-JP')}</span>
           </div>
-        </div>
+        </div>${batchHint}
       `;
       fixedCardWrap.appendChild(div);
     });
@@ -1225,18 +1383,26 @@ function renderExpenseRows(){
 
   // 3. この月に利用した「一括払い」および「新規分割購入（親データ）」を描画
   rows.forEach((r, i)=>{
-    const isPartial = isPartialInstallment(r);
+    const linkedBatch = r.batchId ? getBatchById(r.batchId) : null;
+    const isPartial = !linkedBatch && isPartialInstallment(r);
     const inst = isPartial ? 'partial' : (parseInt(r.installments)||1);
-    const isFullInst = !isPartial && inst > 1;
+    const isFullInst = !linkedBatch && !isPartial && inst > 1;
     const isInstActive = isPartial || isFullInst;
     const div = document.createElement('div');
-    div.className = 'expense-row' + (isFullInst ? ' is-installment' : (isPartial ? ' is-partial' : ''));
+    div.className = 'expense-row' + (linkedBatch ? ' is-batch-locked' : (isFullInst ? ' is-installment' : (isPartial ? ' is-partial' : '')));
 
     let badgeHtml = '';
     let amountStyle = '';
     let parentHint = '';
 
-    if (isFullInst) {
+    if (linkedBatch) {
+      badgeHtml = `<span style="font-size:9px; background:var(--accent); color:#fff; padding:2px 6px; border-radius:4px; font-weight:700; margin-left:5px; flex-shrink:0;">まとめ分割済</span>`;
+      amountStyle = 'color:var(--text2); opacity:0.8;';
+      const schedTotal = linkedBatch.mode === 'custom' && Array.isArray(linkedBatch.customAmounts)
+        ? linkedBatch.customAmounts.reduce((s, a) => s + (parseInt(a) || 0), 0)
+        : (parseFloat(linkedBatch.fixedTotal) || linkedBatch.originalPrincipal || 0);
+      parentHint = `<div class="installment-hint" style="color:var(--text2); font-weight:500; margin-top:2px;">※「${escHtml(linkedBatch.title)}」（${linkedBatch.count}回・計${fmtAmt(schedTotal)}）に組込済のため今月一括集計から除外<button type="button" class="partial-edit-btn" onclick="openInstallmentModalForBatch('${escHtml(linkedBatch.id)}')">⚙ 変更・解除</button></div>`;
+    } else if (isFullInst) {
       badgeHtml = `<span style="font-size:9px; background:var(--yellow); color:var(--text); padding:2px 6px; border-radius:4px; font-weight:700; margin-left:5px; flex-shrink:0;">分割元: ${inst}回</span>`;
       amountStyle = 'color:var(--text2); opacity:0.8;';
       parentHint = `<div class="installment-hint" id="inst-hint-${i}" style="color:var(--text2); font-weight:500; margin-top:2px;">${buildInstallmentHintHtml(r, i)}</div>`;
@@ -1245,21 +1411,26 @@ function renderExpenseRows(){
       parentHint = `<div class="installment-hint" id="inst-hint-${i}" style="color:var(--text2); font-weight:500; margin-top:2px;">${buildInstallmentHintHtml(r, i)}</div>`;
     }
 
+    const disAttr = linkedBatch ? 'disabled' : '';
+    const rightBtnHtml = linkedBatch
+      ? `<button class="edit-icon-btn" style="color:var(--accent);" onclick="openInstallmentModalForBatch('${escHtml(linkedBatch.id)}')" title="まとめ分割を編集・解除">⚙</button>`
+      : `<button class="del-btn" onclick="deleteExpense(${i})">✕</button>`;
+
     div.innerHTML=`
       <div class="expense-row-top">
-        <div class="day-badge"><input type="number" min="1" max="31" value="${r.day||''}" placeholder="日" oninput="updateExpense(${i},'day',this.value)"></div>
+        <div class="day-badge"><input type="number" min="1" max="31" value="${r.day||''}" placeholder="日" ${disAttr} oninput="updateExpense(${i},'day',this.value)"></div>
         <div style="display:flex; align-items:center; flex:1; min-width:0;">
-          <input class="item-input" type="text" value="${escHtml(r.item||'')}" placeholder="内容..." oninput="updateExpense(${i},'item',this.value)" onblur="checkDuplicate(${i})">
+          <input class="item-input" type="text" value="${escHtml(r.item||'')}" placeholder="内容..." ${disAttr} oninput="updateExpense(${i},'item',this.value)" onblur="checkDuplicate(${i})">
           ${badgeHtml}
         </div>
-        <button class="del-btn" onclick="deleteExpense(${i})">✕</button>
+        ${rightBtnHtml}
       </div>
       <div class="expense-row-bottom">
-        <select class="card-select" onchange="updateExpenseCard(${i},this.value)">${buildCardOptions(r.card||'')}</select>
-        <select class="card-select installment-select${isInstActive?' is-active':''}" onchange="updateExpenseInstallment(${i},this.value)">${buildInstallmentOptions(inst)}</select>
+        <select class="card-select" ${disAttr} onchange="updateExpenseCard(${i},this.value)">${buildCardOptions(r.card||'')}</select>
+        <select class="card-select installment-select${isInstActive?' is-active':''}" ${disAttr} onchange="updateExpenseInstallment(${i},this.value)">${buildInstallmentOptions(inst)}</select>
         <div class="amount-input-wrap">
           <span class="yen-sym" style="${amountStyle}">¥</span>
-          <input class="amount-input" type="number" min="0" value="${r.amount||''}" placeholder="0" style="${amountStyle}"
+          <input class="amount-input" type="number" min="0" value="${r.amount||''}" placeholder="0" style="${amountStyle}" ${disAttr}
             oninput="updateExpenseAmount(${i},this.value)" onblur="checkDuplicate(${i})">
         </div>
       </div>${parentHint}`;
@@ -1444,11 +1615,19 @@ let addPaymentInstConfig=null; // { isPartial, partialAmount, count, mode, custo
 let addPayPrevInstValue='1';
 
 function openInstallmentModalCommon(opts){
+  const isBatch=opts.source==='batch';
   instModalCtx={
-    source:opts.source,           // 'row' | 'add'
+    source:opts.source,           // 'row' | 'add' | 'batch'
     rowIndex:opts.rowIndex,
+    batchId:opts.batchId||null,
+    billingYm:opts.billingYm||'',
+    startYear:opts.startYear,
+    startMonth:opts.startMonth,
+    sources:Array.isArray(opts.sources)?opts.sources:[],
+    sourceRows:Array.isArray(opts.sourceRows)?opts.sourceRows:[],
     isPartial:!!opts.isPartial,
     totalAmount:Math.round(parseFloat(opts.totalAmount)||0),
+    fixedTotal:Math.round(parseFloat(opts.fixedTotal!==undefined?opts.fixedTotal:opts.totalAmount)||0),
     cardName:opts.cardName,
     itemName:opts.itemName,
     useYear:opts.useYear,
@@ -1460,11 +1639,32 @@ function openInstallmentModalCommon(opts){
     customAmounts:Array.isArray(opts.customAmounts)?opts.customAmounts.map(v=>Math.max(0,Math.round(parseFloat(v)||0))):null
   };
 
-  document.getElementById('ic-modal-title').textContent=instModalCtx.isPartial?'✂️ 一部分割の設定':'📅 分割払いの設定';
+  document.getElementById('ic-modal-title').textContent=isBatch
+    ? (instModalCtx.batchId?'⚙️ まとめ分割の変更':'✂️ まとめて分割払いの設定')
+    : (instModalCtx.isPartial?'✂️ 一部分割の設定':'📅 分割払いの設定');
   const card=settings.cards.find(c=>c.name===instModalCtx.cardName);
   const closeStr=card?`${fmtCloseDay(card.closeDay)}締め・翌月${card.day}日引落`:'';
-  document.getElementById('ic-modal-header').innerHTML=
-    `<strong>${escHtml(instModalCtx.itemName||'内容未設定')}</strong> ／ 元の金額：<strong>${fmtAmt(instModalCtx.totalAmount)}</strong><br>💳 ${escHtml(instModalCtx.cardName)}${closeStr?`（${closeStr}）`:''}`;
+
+  if(isBatch){
+    const firstDate=card?adjustDate(instModalCtx.startYear, instModalCtx.startMonth, card.day, card.holiday):null;
+    const firstDateStr=firstDate?`${firstDate.getFullYear()}年${fmtDate(firstDate)}〜`:`${instModalCtx.billingYm}〜`;
+    const srcList=instModalCtx.sources||[];
+    const chipsHtml=srcList.length>0
+      ? `<div class="batch-source-chips">${srcList.slice(0,6).map(s=>`<span class="batch-source-chip">${escHtml(s.item||'明細')} ${fmtAmt(s.amount||0)}</span>`).join('')}${srcList.length>6?`<span class="batch-source-chip">ほか${srcList.length-6}件</span>`:''}</div>`
+      : '';
+    document.getElementById('ic-modal-header').innerHTML=
+      `<strong>${escHtml(instModalCtx.itemName||'まとめ分割')}</strong>（${srcList.length}件）／ 元金合計：<strong>${fmtAmt(instModalCtx.totalAmount)}</strong><br>💳 ${escHtml(instModalCtx.cardName)}（初回引落：${firstDateStr}）${chipsHtml}`;
+  }else{
+    document.getElementById('ic-modal-header').innerHTML=
+      `<strong>${escHtml(instModalCtx.itemName||'内容未設定')}</strong> ／ 元の金額：<strong>${fmtAmt(instModalCtx.totalAmount)}</strong><br>💳 ${escHtml(instModalCtx.cardName)}${closeStr?`（${closeStr}）`:''}`;
+  }
+
+  const fixedModeBtn=document.getElementById('ic-mode-fixed');
+  if(fixedModeBtn)fixedModeBtn.textContent=isBatch?'合計金額で定額':'定額（端数は初月）';
+  const confirmBtn=document.getElementById('ic-confirm-btn');
+  if(confirmBtn)confirmBtn.textContent=(isBatch && instModalCtx.batchId)?'この内容で保存':'この内容で確定';
+  const delWrap=document.getElementById('ic-batch-delete-wrap');
+  if(delWrap)delWrap.style.display=(isBatch && instModalCtx.batchId)?'':'none';
 
   const partialBox=document.getElementById('ic-partial-fields');
   const fullBox=document.getElementById('ic-full-fields');
@@ -1485,8 +1685,101 @@ function openInstallmentModalCommon(opts){
     document.getElementById('ic-full-count').innerHTML=buildPartialCountOptions(instModalCtx.count);
   }
 
+  const batchTotalInput=document.getElementById('ic-batch-fixed-total');
+  if(batchTotalInput && isBatch){
+    batchTotalInput.value=instModalCtx.fixedTotal>0?instModalCtx.fixedTotal:instModalCtx.totalAmount;
+  }
+
   renderInstConfigModalBody(true);
   document.getElementById('installment-config-modal').classList.add('open');
+}
+
+function openInstallmentModalForBatch(batchId){
+  const batch=getBatchById(batchId);
+  if(!batch){showToast('まとめ分割データが見つかりません','error');return;}
+  const count=Math.max(2, parseInt(batch.count)||3);
+  const mode=batch.mode==='custom'?'custom':'fixed';
+  const customAmounts=(mode==='custom'&&Array.isArray(batch.customAmounts)&&batch.customAmounts.length===count)
+    ? batch.customAmounts.slice()
+    : null;
+  openInstallmentModalCommon({
+    source:'batch',
+    rowIndex:null,
+    batchId:batch.id,
+    billingYm:batch.billingYm,
+    startYear:batch.startYear,
+    startMonth:batch.startMonth,
+    sources:batch.sources||[],
+    sourceRows:[],
+    isPartial:false,
+    totalAmount:batch.originalPrincipal,
+    fixedTotal:batch.fixedTotal!==undefined?batch.fixedTotal:batch.originalPrincipal,
+    cardName:batch.card,
+    itemName:batch.title,
+    useYear:batch.startYear,
+    useMonthZero:batch.startMonth,
+    useDay:1,
+    partialAmount:0,
+    count,
+    mode,
+    customAmounts
+  });
+}
+
+function onBatchFixedTotalInput(val){
+  if(!instModalCtx||instModalCtx.source!=='batch')return;
+  instModalCtx.fixedTotal=Math.max(0, Math.round(parseFloat(val)||0));
+  renderInstConfigModalBody(false);
+}
+
+function resetBatchFixedTotalToPrincipal(){
+  if(!instModalCtx||instModalCtx.source!=='batch')return;
+  instModalCtx.fixedTotal=instModalCtx.totalAmount;
+  const el=document.getElementById('ic-batch-fixed-total');
+  if(el)el.value=instModalCtx.totalAmount;
+  renderInstConfigModalBody(false);
+}
+
+function triggerDeleteEditingBatch(){
+  if(!instModalCtx||instModalCtx.source!=='batch'||!instModalCtx.batchId)return;
+  confirmDeleteBatchInstallment(instModalCtx.batchId);
+}
+
+function confirmDeleteBatchInstallment(batchId){
+  const batch=getBatchById(batchId);
+  if(!batch)return;
+  const srcCount=(batch.sources||[]).length;
+  document.getElementById('delete-confirm-msg').innerHTML=
+    `まとめ分割「<span style="font-weight:700;">${escHtml(batch.title||'まとめ分割')}</span>」（${escHtml(batch.card)}・${batch.count}回・元金 ${fmtAmt(batch.originalPrincipal)}）を解除しますか？<br><span style="font-size:12px;color:var(--text2);display:block;margin-top:6px;">組み込まれていた ${srcCount}件 の明細は、すべて元の一括払い・定額払いに復元されます。</span>`;
+  document.getElementById('delete-confirm-sub').style.display='none';
+  const yesBtn=document.getElementById('delete-confirm-yes-btn');
+  yesBtn.textContent='はい、解除します';
+  yesBtn.onclick=()=>{
+    yesBtn.textContent='はい、削除します';
+    deleteBatchInstallment(batchId);
+    closeModal('delete-confirm-custom-modal');
+  };
+  document.getElementById('delete-confirm-custom-modal').classList.add('open');
+}
+
+function deleteBatchInstallment(batchId){
+  const idx=(batchInstallments||[]).findIndex(b=>b.id===batchId);
+  if(idx<0)return;
+  batchInstallments.splice(idx, 1);
+  Object.keys(monthData||{}).forEach(k=>{
+    (monthData[k]||[]).forEach(r=>{
+      if(r && r.batchId===batchId)delete r.batchId;
+    });
+  });
+  if(instModalCtx && instModalCtx.batchId===batchId){
+    instModalCtx=null;
+    closeModal('installment-config-modal');
+  }
+  closeModal('sim-card-detail-modal');
+  renderKakeibo();
+  renderSimulator();
+  scheduleAutoSave();
+  showToast('🗑 まとめ分割を解除し、元の明細に戻しました','warn');
 }
 
 function openInstallmentModalForRow(rowIndex, requestedVal=null){
@@ -1631,18 +1924,19 @@ function updateInstConfigStatusBar(){
   const numsEl=document.getElementById('ic-status-nums');
   const diffEl=document.getElementById('ic-status-diff');
   const lumpNoteEl=document.getElementById('ic-custom-lump-note');
+  const baseLabel=instModalCtx.source==='batch'?'元金合計':'分割金額';
 
-  if(numsEl)numsEl.textContent=`入力合計 ${fmtAmt(sum)} ／ 分割金額 ${fmtAmt(Math.max(0,principal))}`;
+  if(numsEl)numsEl.textContent=`入力合計 ${fmtAmt(sum)} ／ ${baseLabel} ${fmtAmt(Math.max(0,principal))}`;
   if(diffEl){
     if(instModalCtx.isPartial && (principal<=0 || principal>=instModalCtx.totalAmount)){
       diffEl.className='ic-status-diff over';
       diffEl.textContent=`分割金額は 1円〜${fmtAmt(instModalCtx.totalAmount-1)} で入力してください`;
     }else if(diff===0){
       diffEl.className='ic-status-diff exact';
-      diffEl.textContent='✅ 分割金額と一致しました';
+      diffEl.textContent=`✅ ${baseLabel}と一致しました`;
     }else if(diff<0){
       diffEl.className='ic-status-diff remain';
-      diffEl.textContent=`あと ${fmtAmt(Math.abs(diff))} 入力で分割金額と一致`;
+      diffEl.textContent=`あと ${fmtAmt(Math.abs(diff))} 入力で${baseLabel}と一致`;
     }else{
       diffEl.className='ic-status-diff over';
       diffEl.textContent=`＋${fmtAmt(diff)} 超過（手数料分など）`;
@@ -1660,9 +1954,13 @@ function updateInstConfigStatusBar(){
 
 function renderInstConfigModalBody(rebuildCustomList=false){
   if(!instModalCtx)return;
+  const isBatch=instModalCtx.source==='batch';
   const isCustom=instModalCtx.mode==='custom';
   document.getElementById('ic-mode-fixed').classList.toggle('active', !isCustom);
   document.getElementById('ic-mode-custom').classList.toggle('active', isCustom);
+
+  const batchTotalRow=document.getElementById('ic-batch-fixed-total-row');
+  if(batchTotalRow)batchTotalRow.style.display=(isBatch && !isCustom)?'':'none';
 
   const fixedBox=document.getElementById('ic-fixed-preview');
   const customSec=document.getElementById('ic-custom-section');
@@ -1673,6 +1971,29 @@ function renderInstConfigModalBody(rebuildCustomList=false){
   if(!isCustom){
     fixedBox.style.display='';
     customSec.style.display='none';
+    if(isBatch){
+      const fixedTotal=Math.round(parseFloat(document.getElementById('ic-batch-fixed-total')?.value)||0);
+      instModalCtx.fixedTotal=fixedTotal;
+      if(fixedTotal<=0){
+        fixedBox.innerHTML=`<div class="partial-preview-row warn">分割払いの合計金額（1円以上）を入力してください</div>`;
+        return;
+      }
+      const amts=computeInstallmentAmounts(fixedTotal, count);
+      const firstPay=amts[0]||0;
+      const regPay=amts[1]||firstPay;
+      const payStr=firstPay===regPay
+        ? `${fmtAmt(regPay)} × ${count}回`
+        : `初回 ${fmtAmt(firstPay)} ／ 2回目以降 ${fmtAmt(regPay)}`;
+      const feeDiff=fixedTotal-principal;
+      const diffText=feeDiff>0
+        ? `＋${fmtAmt(feeDiff)}（手数料相当）`
+        : (feeDiff===0 ? '¥0（手数料なし）' : `−${fmtAmt(Math.abs(feeDiff))}`);
+      fixedBox.innerHTML=`
+        <div class="partial-preview-row"><span>選択明細の元金合計</span><strong>${fmtAmt(principal)}</strong></div>
+        <div class="partial-preview-row"><span>差額（手数料など）</span><strong style="color:${feeDiff>0?'#D97706':(feeDiff<0?'var(--red)':'var(--green)')};">${diffText}</strong></div>
+        <div class="partial-preview-row accent"><span>月々の支払額（${count}回・端数は初月）</span><strong>${payStr}</strong></div>`;
+      return;
+    }
     if(instModalCtx.isPartial && (principal<=0 || principal>=total)){
       fixedBox.innerHTML=`<div class="partial-preview-row warn">分割する金額は 1円 〜 ${fmtAmt(total-1)} の範囲で入力してください</div>`;
       return;
@@ -1698,10 +2019,21 @@ function renderInstConfigModalBody(rebuildCustomList=false){
       rebuildCustomList=true;
     }
     if(rebuildCustomList){
-      const schedule=getInstallmentSchedule(
-        instModalCtx.useYear, instModalCtx.useMonthZero, instModalCtx.useDay,
-        instModalCtx.cardName, Math.max(0,principal), count, instModalCtx.customAmounts
-      );
+      const schedule=isBatch
+        ? getBatchInstallmentSchedule({
+            card:instModalCtx.cardName,
+            startYear:instModalCtx.startYear,
+            startMonth:instModalCtx.startMonth,
+            billingYm:instModalCtx.billingYm,
+            originalPrincipal:Math.max(0,principal),
+            count,
+            mode:'custom',
+            customAmounts:instModalCtx.customAmounts
+          })
+        : getInstallmentSchedule(
+            instModalCtx.useYear, instModalCtx.useMonthZero, instModalCtx.useDay,
+            instModalCtx.cardName, Math.max(0,principal), count, instModalCtx.customAmounts
+          );
       const wrap=document.getElementById('ic-custom-rows');
       wrap.innerHTML=schedule.map((s,idx)=>{
         const dateTitle=`${fmtDate(s.date)}の引き落とし金額`;
@@ -1730,6 +2062,14 @@ function confirmInstallmentConfigModal(){
     return;
   }
   const mode=ctx.mode==='custom'?'custom':'fixed';
+  let batchFixedTotal=principal;
+  if(ctx.source==='batch' && mode==='fixed'){
+    batchFixedTotal=Math.round(parseFloat(document.getElementById('ic-batch-fixed-total')?.value)||0);
+    if(batchFixedTotal<=0){
+      showToast('分割払いの合計金額（1円以上）を入力してください','error');
+      return;
+    }
+  }
   const customAmounts=mode==='custom'
     ? (Array.isArray(ctx.customAmounts)&&ctx.customAmounts.length===count
         ? ctx.customAmounts.map(v=>Math.max(0,Math.round(parseFloat(v)||0)))
@@ -1738,6 +2078,50 @@ function confirmInstallmentConfigModal(){
 
   instModalCtx=null;
   closeModal('installment-config-modal');
+
+  if(ctx.source==='batch'){
+    const modeTxt=mode==='custom'?'毎月個別入力':`定額 計${fmtAmt(batchFixedTotal)}`;
+    if(ctx.batchId){
+      const existing=getBatchById(ctx.batchId);
+      if(existing){
+        existing.count=count;
+        existing.mode=mode;
+        existing.fixedTotal=mode==='fixed'?batchFixedTotal:existing.originalPrincipal;
+        existing.customAmounts=mode==='custom'?customAmounts:null;
+      }
+      closeModal('sim-card-detail-modal');
+      renderKakeibo();
+      renderSimulator();
+      scheduleAutoSave();
+      showToast(`まとめ分割を更新しました（${count}回・${modeTxt}）`,'success');
+    }else{
+      const newId='batch_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+      const newBatch={
+        id:newId,
+        card:ctx.cardName,
+        billingYm:ctx.billingYm,
+        startYear:ctx.startYear,
+        startMonth:ctx.startMonth,
+        title:ctx.itemName||`まとめ分割（${(ctx.sources||[]).length}件）`,
+        originalPrincipal:principal,
+        count,
+        mode,
+        fixedTotal:mode==='fixed'?batchFixedTotal:principal,
+        customAmounts:mode==='custom'?customAmounts:null,
+        sources:(ctx.sources||[]).map(s=>({...s}))
+      };
+      batchInstallments.push(newBatch);
+      (ctx.sourceRows||[]).forEach(r=>{
+        if(r && typeof r==='object')r.batchId=newId;
+      });
+      closeModal('sim-card-detail-modal');
+      renderKakeibo();
+      renderSimulator();
+      scheduleAutoSave();
+      showToast(`✂️ ${newBatch.sources.length}件をまとめて分割払い（${count}回・${modeTxt}）にしました`,'success');
+    }
+    return;
+  }
 
   if(ctx.source==='row'){
     const key=getKey();
@@ -2166,6 +2550,7 @@ function deleteExpense(i) {
     `「<span style="font-weight:700;">${escHtml(r.item || '未設定')}</span>」の支出（${fmtAmt(r.amount)}）を削除しますか？`;
   document.getElementById('delete-confirm-sub').style.display = isInst ? 'block' : 'none';
 
+  document.getElementById('delete-confirm-yes-btn').textContent = 'はい、削除します';
   document.getElementById('delete-confirm-yes-btn').onclick = executeDelete;
   document.getElementById('delete-confirm-custom-modal').classList.add('open');
 }
@@ -2179,6 +2564,7 @@ function deleteParentInstallment(parentKey, parentIndex, item, parentAmount) {
      この分割払いの大元である「<span style="font-weight:700;">${escHtml(item)}</span>」（総額 ${fmtAmt(parentAmount)}）を削除しますか？`;
   document.getElementById('delete-confirm-sub').style.display = 'block';
 
+  document.getElementById('delete-confirm-yes-btn').textContent = 'はい、削除します';
   document.getElementById('delete-confirm-yes-btn').onclick = executeDelete;
   document.getElementById('delete-confirm-custom-modal').classList.add('open');
 }
@@ -2230,6 +2616,7 @@ function checkDuplicate(i, historyId=null){
   const rows=monthData[key]||[];
   const cur=rows[i];
   if(!cur||!cur.item||!cur.card||!cur.amount)return;
+  if(cur.batchId && getBatchById(cur.batchId))return;
   if(isPartialInstallment(cur))return;
   const curN=parseInt(cur.installments)||1;
 
@@ -2241,6 +2628,7 @@ function checkDuplicate(i, historyId=null){
     if(j===i)continue;
     const prev=rows[j];
     if(!prev||!prev.item||!prev.card)continue;
+    if(prev.batchId && getBatchById(prev.batchId))continue;
     if(isPartialInstallment(prev))continue;
     if(prev.card!==cur.card)continue;
     if(prev.item.trim()!==cur.item.trim())continue;
@@ -2292,8 +2680,9 @@ function calcMonthExpenseTotal(){
   const key=getKey();
   const rows=monthData[key]||[];
 
-  // 1. 今月の一括払い合計（一部分割行は「一括で残る金額」のみ加算、全額分割親行は除外）
+  // 1. 今月の一括払い合計（まとめ分割組込済・全額分割親行は除外、一部分割行は「一括で残る金額」のみ加算）
   let total = rows.reduce((s, r) => {
+    if (r.batchId && getBatchById(r.batchId)) return s;
     const amt = parseFloat(r.amount) || 0;
     if (isPartialInstallment(r)) {
       const pAmt = Math.min(parseFloat(r.partialAmount) || 0, amt);
@@ -2305,15 +2694,16 @@ function calcMonthExpenseTotal(){
     return s;
   }, 0);
 
-  // 2. 今月の分割払い引き落とし額の自動収集分を合算
+  // 2. 今月の分割払い引き落とし額の自動収集分を合算（まとめ分割を含む）
   const autoInstallments = getInstallmentsForMonth(currentYear, currentMonth);
   autoInstallments.forEach(item => {
     total += item.amount;
   });
 
-  // 3. 毎月の定額クレカ払いを合算
+  // 3. 毎月の定額クレカ払いを合算（当月分がまとめ分割組込済なら除外）
   const fixedCardList = getFixedCardExpensesForMonth(currentYear, currentMonth);
   fixedCardList.forEach(item => {
+    if (isFixedExcludedByBatch(key, item.name, item.card)) return;
     total += item.amount;
   });
 
@@ -2409,14 +2799,16 @@ function buildSimEvents(startBal){
     return cardBillingMap[key];
   };
   const simMonths=getSimMonths();
+  const validBatchIds=new Set((batchInstallments||[]).map(b=>b.id));
 
   simMonths.forEach(mk=>{
     const[y,m]=mk.split('-').map(Number);
     const month=m-1;
     const rows=monthData[mk]||[];
 
-    rows.forEach(r=>{
+    rows.forEach((r, rowIdx)=>{
       if(!r.card||r.card==='')return;
+      if(r.batchId && validBatchIds.has(r.batchId))return;
       const card=settings.cards.find(c=>c.name===r.card);
       if(!card)return;
       const useDay=parseInt(r.day)||1;
@@ -2503,6 +2895,10 @@ function buildSimEvents(startBal){
         b.total+=amt;
         b.items.push({
           kind:'normal',
+          selectable:true,
+          monthKey:mk,
+          rowIndex:rowIdx,
+          rowRef:r,
           useYear:y,
           useMonth:m,
           useDay:useDay,
@@ -2531,6 +2927,7 @@ function buildSimEvents(startBal){
         if(amt<=0||!f.card)return;
         const card=settings.cards.find(c=>c.name===f.card);
         if(!card)return;
+        if(isFixedExcludedByBatch(mk, f.name, card.name))return;
         const useDay=Math.min(Math.max(parseInt(f.day)||1,1),lastDay);
         const{year:py,month:pm}=getPayYearMonth(y,month,useDay,card.closeDay);
         const billingKey=`${card.name}|${py}-${pad(pm+1)}`;
@@ -2538,6 +2935,9 @@ function buildSimEvents(startBal){
         b.total+=amt;
         b.items.push({
           kind:'fixed',
+          selectable:true,
+          monthKey:mk,
+          fixedName:f.name,
           useYear:y,
           useMonth:m,
           useDay:useDay,
@@ -2548,6 +2948,31 @@ function buildSimEvents(startBal){
       });
     });
   }
+
+  // まとめ分割（batchInstallments）：各回の引き落とし額を該当月のクレカ請求額に合算
+  (batchInstallments||[]).forEach(batch=>{
+    const schedule=getBatchInstallmentSchedule(batch);
+    schedule.forEach(item=>{
+      if(item.amount<=0)return;
+      const billingKey=`${batch.card}|${item.year}-${pad(item.month+1)}`;
+      const b=ensureBilling(billingKey);
+      b.total+=item.amount;
+      b.items.push({
+        kind:'batch_installment',
+        batchId:batch.id,
+        isCustom:item.isCustom,
+        useYear:item.year,
+        useMonth:item.month+1,
+        useDay:item.day,
+        item:batch.title||`まとめ分割（${(batch.sources||[]).length}件）`,
+        amount:item.amount,
+        principalTotal:item.principalTotal,
+        totalScheduled:item.totalScheduled,
+        sourceCount:(batch.sources||[]).length,
+        badge:`まとめ分割 ${item.countStr}`
+      });
+    });
+  });
 
   Object.entries(cardBillingMap).forEach(([key,entry])=>{
     const[cardName,ym]=key.split('|');
@@ -2627,9 +3052,97 @@ function onSimBalanceInput(){
 }
 
 let lastSimEvents=[];
+let simDetailCurrentIdx=null;
+let simDetailSelectedIndices=new Set();
 
 function openSimCardDetailModal(idx){
   const ev=lastSimEvents[idx];
+  if(!ev||!ev.isCardBilling)return;
+  simDetailCurrentIdx=idx;
+  simDetailSelectedIndices=new Set();
+  renderSimCardDetailModal();
+  document.getElementById('sim-card-detail-modal').classList.add('open');
+}
+
+function toggleSimDetailSelect(itemIdx, event){
+  if(event)event.stopPropagation();
+  const ev=lastSimEvents[simDetailCurrentIdx];
+  if(!ev||!ev.details||!ev.details[itemIdx]||!ev.details[itemIdx].selectable)return;
+  if(simDetailSelectedIndices.has(itemIdx))simDetailSelectedIndices.delete(itemIdx);
+  else simDetailSelectedIndices.add(itemIdx);
+  renderSimCardDetailModal();
+}
+
+function toggleSimDetailSelectAll(){
+  const ev=lastSimEvents[simDetailCurrentIdx];
+  if(!ev||!ev.details)return;
+  const selectableIndices=[];
+  ev.details.forEach((it, idx)=>{ if(it.selectable)selectableIndices.push(idx); });
+  if(selectableIndices.length===0)return;
+  const allSelected=selectableIndices.every(i=>simDetailSelectedIndices.has(i));
+  if(allSelected)simDetailSelectedIndices.clear();
+  else selectableIndices.forEach(i=>simDetailSelectedIndices.add(i));
+  renderSimCardDetailModal();
+}
+
+function openBatchInstallmentFromSimDetail(){
+  const ev=lastSimEvents[simDetailCurrentIdx];
+  if(!ev||!ev.isCardBilling)return;
+  const items=ev.details||[];
+  const selected=[...simDetailSelectedIndices]
+    .sort((a,b)=>a-b)
+    .map(i=>items[i])
+    .filter(it=>it && it.selectable);
+  if(selected.length===0){
+    showToast('分割払いにする明細を選択してください','error');
+    return;
+  }
+  const principal=selected.reduce((s,it)=>s+(parseFloat(it.amount)||0), 0);
+  if(principal<=0){
+    showToast('選択した明細の合計金額が0円です','error');
+    return;
+  }
+  const [by, bm]=String(ev.billingYm||'').split('-').map(Number);
+  const startYear=by||ev.date.getFullYear();
+  const startMonth=(bm?bm-1:ev.date.getMonth());
+  const firstName=(selected[0].item||'支払い').trim();
+  const title=selected.length===1 ? `${firstName}（あとから分割）` : `${firstName} ほか${selected.length-1}件`;
+  const sources=selected.map(it=>({
+    kind:it.kind,
+    monthKey:it.monthKey,
+    fixedName:it.kind==='fixed'?it.fixedName:undefined,
+    day:it.useDay,
+    item:it.item,
+    amount:parseFloat(it.amount)||0
+  }));
+  const sourceRows=selected.filter(it=>it.kind==='normal' && it.rowRef).map(it=>it.rowRef);
+
+  openInstallmentModalCommon({
+    source:'batch',
+    rowIndex:null,
+    batchId:null,
+    billingYm:ev.billingYm||`${startYear}-${pad(startMonth+1)}`,
+    startYear,
+    startMonth,
+    sources,
+    sourceRows,
+    isPartial:false,
+    totalAmount:principal,
+    fixedTotal:principal,
+    cardName:ev.cardName||ev.name,
+    itemName:title,
+    useYear:startYear,
+    useMonthZero:startMonth,
+    useDay:1,
+    partialAmount:0,
+    count:3,
+    mode:'fixed',
+    customAmounts:null
+  });
+}
+
+function renderSimCardDetailModal(){
+  const ev=lastSimEvents[simDetailCurrentIdx];
   if(!ev||!ev.isCardBilling)return;
   const items=ev.details||[];
   const total=Math.abs(ev.amount||0);
@@ -2640,12 +3153,36 @@ function openSimCardDetailModal(idx){
     <div>💳 ${escHtml(ev.cardName||ev.name)}</div>
     <div class="sim-detail-meta">${payDateStr} ／ ${closeStr}締め ／ ${items.length}件</div>`;
 
+  const selectableIndices=[];
+  items.forEach((it, idx)=>{ if(it.selectable)selectableIndices.push(idx); });
+  const hasSelectable=selectableIndices.length>0;
+  const selectedCount=simDetailSelectedIndices.size;
+  const selectedTotal=[...simDetailSelectedIndices].reduce((s,i)=>s+(parseFloat(items[i]?.amount)||0), 0);
+  const allSelected=hasSelectable && selectableIndices.every(i=>simDetailSelectedIndices.has(i));
+
+  const selectBarHtml=hasSelectable ? `
+    <div class="sim-detail-select-bar">
+      <div class="sim-detail-select-hint">${selectedCount>0
+        ? `<strong>${selectedCount}件選択中</strong>（計 ${fmtAmt(selectedTotal)}）`
+        : 'チェックしてまとめて分割払いにできます'}</div>
+      <button type="button" class="sim-detail-select-all-btn" onclick="toggleSimDetailSelectAll()">${allSelected?'選択解除':'すべて選択'}</button>
+    </div>` : '';
+
   const nowYear=new Date().getFullYear();
-  const rowsHtml=items.map(it=>{
+  const rowsHtml=items.map((it, itemIdx)=>{
     const yearHtml=it.useYear&&it.useYear!==nowYear?`<span class="sim-detail-year">${it.useYear}</span>`:'';
+    const isSel=it.selectable && simDetailSelectedIndices.has(itemIdx);
     let badgeHtml='';
     let subHtml='';
-    if(it.kind==='installment'){
+    let rightExtraHtml='';
+    if(it.kind==='batch_installment'){
+      badgeHtml=`<span class="sim-detail-badge batch">${escHtml(it.badge)}</span>`;
+      const pTotal=it.principalTotal||0;
+      const sTotal=it.totalScheduled||pTotal;
+      const modeStr=it.isCustom?'毎月個別入力':'定額';
+      subHtml=`<div class="sim-detail-sub">${modeStr} ／ 元金 ${fmtAmt(pTotal)}${sTotal!==pTotal?` → 計 ${fmtAmt(sTotal)}`:''}（${it.sourceCount||0}件まとめ）</div>`;
+      rightExtraHtml=`<button type="button" class="sim-detail-edit-btn" onclick="openInstallmentModalForBatch('${escHtml(it.batchId)}')">⚙ 変更</button>`;
+    }else if(it.kind==='installment'){
       badgeHtml=`<span class="sim-detail-badge inst">${escHtml(it.badge)}</span>`;
       const pTotal=it.principalTotal||it.totalAmount||0;
       if(it.isCustom){
@@ -2660,8 +3197,18 @@ function openSimCardDetailModal(idx){
       badgeHtml=`<span class="sim-detail-badge fixed">定額</span>`;
       subHtml=`<div class="sim-detail-sub">毎月の定額クレカ払い</div>`;
     }
+
+    const checkColHtml=hasSelectable
+      ? (it.selectable
+          ? `<input type="checkbox" class="sim-detail-check" ${isSel?'checked':''} aria-label="${escHtml(it.item)}を選択" onclick="toggleSimDetailSelect(${itemIdx}, event)">`
+          : `<span class="sim-detail-check-spacer"></span>`)
+      : '';
+    const rowCls='sim-detail-row'+(hasSelectable?' has-check':'')+(it.selectable?' is-selectable':'')+(isSel?' is-selected':'');
+    const rowClick=it.selectable?` onclick="toggleSimDetailSelect(${itemIdx})"` :'';
+
     return `
-      <div class="sim-detail-row">
+      <div class="${rowCls}"${rowClick}>
+        ${checkColHtml}
         <div class="sim-detail-date">${yearHtml}<span>${it.useMonth}/${it.useDay}</span></div>
         <div class="sim-detail-info">
           <div class="sim-detail-name-row">
@@ -2670,18 +3217,38 @@ function openSimCardDetailModal(idx){
           </div>
           ${subHtml}
         </div>
-        <div class="sim-detail-amount">${fmtAmt(it.amount)}</div>
+        <div class="sim-detail-row-right">
+          <div class="sim-detail-amount">${fmtAmt(it.amount)}</div>
+          ${rightExtraHtml}
+        </div>
       </div>`;
   }).join('');
 
-  document.getElementById('sim-card-detail-body').innerHTML=`
+  const selectedBannerHtml=selectedCount>0 ? `
+    <div class="sim-detail-selected-banner" id="sim-detail-selected-banner">
+      <div class="sim-detail-selected-label">✅ 選択した項目の合計（${selectedCount}件）</div>
+      <div class="sim-detail-selected-total">${fmtAmt(selectedTotal)}</div>
+    </div>` : '';
+
+  const bodyEl=document.getElementById('sim-card-detail-body');
+  const prevScroll=bodyEl.closest('.modal')?.scrollTop||0;
+  bodyEl.innerHTML=`
     <div class="sim-detail-summary">
       <div class="sim-detail-summary-label">今回の引き落とし合計</div>
       <div class="sim-detail-summary-total">−${fmtAmt(total)}</div>
     </div>
+    ${selectedBannerHtml}
+    ${selectBarHtml}
     <div class="sim-detail-list">${rowsHtml||'<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px;">内訳がありません</div>'}</div>`;
+  if(bodyEl.closest('.modal'))bodyEl.closest('.modal').scrollTop=prevScroll;
 
-  document.getElementById('sim-card-detail-modal').classList.add('open');
+  const footerEl=document.getElementById('sim-card-detail-footer');
+  if(footerEl){
+    footerEl.innerHTML=selectedCount>0
+      ? `<button type="button" class="modal-btn-primary" id="sim-detail-batch-btn" onclick="openBatchInstallmentFromSimDetail()">✂️ 選択した${selectedCount}件を分割払いにする（${fmtAmt(selectedTotal)}）</button>
+         <button type="button" class="modal-btn-ghost" onclick="closeModal('sim-card-detail-modal')">閉じる</button>`
+      : `<button type="button" class="modal-btn-ghost" onclick="closeModal('sim-card-detail-modal')">閉じる</button>`;
+  }
 }
 
 function renderSimulator(){
@@ -2947,6 +3514,9 @@ function saveEditModal(type,idx){
         settings.fixed.forEach(f=>{
           if(getFixedPayType(f)==='card' && f.card===oldName)f.card=name;
         });
+        (batchInstallments||[]).forEach(b=>{
+          if(b.card===oldName)b.card=name;
+        });
       }
     }
   }else if(type==='fixed'){
@@ -2979,7 +3549,9 @@ function removeCCSetting(i){
   pendingDeleteInfo = { type: 'cc_setting', index: i };
   document.getElementById('delete-confirm-msg').textContent = `クレジットカード「${settings.cards[i].name}」の設定を削除しますか？`;
   document.getElementById('delete-confirm-sub').style.display = 'none';
-  document.getElementById('delete-confirm-yes-btn').onclick = () => {
+  const yesBtn = document.getElementById('delete-confirm-yes-btn');
+  yesBtn.textContent = 'はい、削除します';
+  yesBtn.onclick = () => {
     settings.cards.splice(pendingDeleteInfo.index, 1);
     renderSettingsPage(); renderKakeibo(); scheduleAutoSave();
     closeModal('delete-confirm-custom-modal');
@@ -2992,7 +3564,9 @@ function removeFixedSetting(i){
   pendingDeleteInfo = { type: 'fixed_setting', index: i };
   document.getElementById('delete-confirm-msg').textContent = `定額支払い「${settings.fixed[i].name}」の設定を削除しますか？`;
   document.getElementById('delete-confirm-sub').style.display = 'none';
-  document.getElementById('delete-confirm-yes-btn').onclick = () => {
+  const yesBtn = document.getElementById('delete-confirm-yes-btn');
+  yesBtn.textContent = 'はい、削除します';
+  yesBtn.onclick = () => {
     settings.fixed.splice(pendingDeleteInfo.index, 1);
     renderSettingsPage(); renderKakeibo(); scheduleAutoSave();
     closeModal('delete-confirm-custom-modal');
@@ -3005,7 +3579,9 @@ function removeIncomeSetting(i){
   pendingDeleteInfo = { type: 'income_setting', index: i };
   document.getElementById('delete-confirm-msg').textContent = `収入源「${settings.income[i].name}」の設定を削除しますか？`;
   document.getElementById('delete-confirm-sub').style.display = 'none';
-  document.getElementById('delete-confirm-yes-btn').onclick = () => {
+  const yesBtn = document.getElementById('delete-confirm-yes-btn');
+  yesBtn.textContent = 'はい、削除します';
+  yesBtn.onclick = () => {
     settings.income.splice(pendingDeleteInfo.index, 1);
     renderSettingsPage(); renderIncomeRows(); updateSummary(); scheduleAutoSave();
     closeModal('delete-confirm-custom-modal');
@@ -3261,6 +3837,7 @@ function saveToStorage(){
       savedAt:new Date().toISOString(),
       monthData,
       incomeData,
+      batchInstallments,
       settings,
       simBalance:document.getElementById('current-balance')?.value||'77497',
       recentPayments,
@@ -3277,6 +3854,8 @@ function loadFromStorage(){
     const p=JSON.parse(raw);
     if(p.monthData)monthData=p.monthData;
     if(p.incomeData)incomeData=p.incomeData;
+    if(Array.isArray(p.batchInstallments))batchInstallments=p.batchInstallments;
+    else batchInstallments=[];
     if(p.settings)settings=p.settings;
     if(Array.isArray(p.recentPayments))recentPayments=p.recentPayments;
     if(Array.isArray(p.paymentHistory))paymentHistory=p.paymentHistory.slice(0,PAYMENT_HISTORY_MAX);
@@ -3305,6 +3884,7 @@ function downloadData(){
     appName:'家計簿管理アプリ',
     monthData,
     incomeData,
+    batchInstallments,
     settings,
     simBalance:document.getElementById('current-balance')?.value||'0',
     recentPayments,
@@ -3331,6 +3911,7 @@ function uploadData(event){
       if(p.settings?.cards)preview+=`カード：${p.settings.cards.length}枚<br>`;
       if(p.settings?.fixed)preview+=`定額支払い：${p.settings.fixed.length}件<br>`;
       if(p.settings?.income)preview+=`収入：${p.settings.income.length}件`;
+      if(Array.isArray(p.batchInstallments)&&p.batchInstallments.length>0)preview+=`<br>まとめ分割：${p.batchInstallments.length}件`;
       document.getElementById('import-preview').innerHTML=preview||'（データなし）';
       document.getElementById('import-confirm-btn').onclick=applyImport;
       document.getElementById('import-confirm-modal').classList.add('open');
@@ -3342,6 +3923,8 @@ function applyImport(){
   if(!pendingImport)return;const p=pendingImport;
   if(p.monthData)monthData=p.monthData;
   if(p.incomeData)incomeData=p.incomeData;
+  if(Array.isArray(p.batchInstallments))batchInstallments=p.batchInstallments;
+  else batchInstallments=[];
   if(p.settings)settings=p.settings;
   if(Array.isArray(p.recentPayments))recentPayments=p.recentPayments;
   else recentPayments=[];
@@ -3365,7 +3948,7 @@ function confirmClearData(){
 }
 
 function clearAllData(){
-  localStorage.removeItem(LS_KEY);monthData={};incomeData={};recentPayments=[];paymentHistory=[];simIncludeToday=true;
+  localStorage.removeItem(LS_KEY);monthData={};incomeData={};batchInstallments=[];recentPayments=[];paymentHistory=[];simIncludeToday=true;
   settings={
     cards:[
       {name:'イオンカード',      closeDay:10,     day:2,  holiday:'next'},
