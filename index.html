@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="app-version" content="20261226-202219">
+<meta name="app-version" content="20261227-203039">
 <title>家計簿</title>
 <script>
 (()=>{
-  const V="20261226-202219",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
+  const V="20261227-203039",SK="__ag_upd_snap__",TK="__ag_upd_try__",AK="__ag_upd_at__";
   try{
     const u=new URL(location.href);
     if(u.searchParams.has("_v")){
@@ -144,13 +144,16 @@
   body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI','Meiryo',sans-serif;background:var(--bg);color:var(--text);font-size:14px;overscroll-behavior:none;}
   #app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
 
-  .header{height:var(--header-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0;box-shadow:var(--shadow-sm);position:relative;z-index:50;}
-  .header-title{font-size:17px;font-weight:900;color:var(--text);flex:1;}
-  .header-month{display:flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 6px;}
-  .header-month-label{font-size:14px;font-weight:700;min-width:72px;text-align:center;color:var(--text);}
-  .month-arrow{width:28px;height:28px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text2);border-radius:50%;}
+  .header{height:var(--header-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:6px;flex-shrink:0;box-shadow:var(--shadow-sm);position:relative;z-index:50;}
+  .header-brand{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
+  .header-title{font-size:15.5px;font-weight:900;color:var(--text);white-space:nowrap;flex-shrink:0;}
+  .header-csv-btn{height:28px;padding:0 8px;border:1px solid rgba(37,99,235,.32);background:var(--accent-light);color:var(--accent);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;font-family:inherit;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;transition:background .15s,border-color .15s;}
+  .header-csv-btn:active{background:#DBEAFE;border-color:var(--accent);}
+  .header-month{display:flex;align-items:center;gap:1px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 4px;flex-shrink:0;}
+  .header-month-label{font-size:12.5px;font-weight:700;min-width:64px;text-align:center;color:var(--text);white-space:nowrap;}
+  .month-arrow{width:24px;height:24px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text2);border-radius:50%;}
   .month-arrow:active{background:var(--border);}
-  .header-btn{width:32px;height:32px;border:1px solid var(--border);background:var(--surface);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .header-btn{width:30px;height:30px;border:1px solid var(--border);background:var(--surface);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
   .header-btn:active{background:var(--accent-light);}
 
   .page-content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
@@ -458,7 +461,10 @@
 <div id="app">
 
   <header class="header">
-    <div class="header-title">💰 家計簿</div>
+    <div class="header-brand">
+      <div class="header-title">💰 家計簿</div>
+      <button type="button" class="header-csv-btn" id="csv-export-btn" onclick="downloadUpcomingCardPaymentsCsv()" title="これからのカード支払いをCSVでダウンロード" aria-label="これからのカード支払いをCSVダウンロード">📥 CSV</button>
+    </div>
     <div class="header-month" id="month-nav">
       <button class="month-arrow" onclick="changeMonth(-1)">◀</button>
       <span class="header-month-label" id="month-label"></span>
@@ -3877,6 +3883,251 @@ function manualSave(){saveToStorage();showToast('💾 保存しました','succe
 // ======================================================================
 // DOWNLOAD / UPLOAD
 // ======================================================================
+function csvEscape(val){
+  const s=String(val===undefined||val===null?'':val);
+  if(/[",\r\n]/.test(s))return '"'+s.replace(/"/g,'""')+'"';
+  return s;
+}
+
+function fmtDateYmd(d){
+  return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}`;
+}
+
+function collectUpcomingCardPaymentsForCsv(baseDate=null){
+  const now=baseDate?new Date(baseDate):new Date();
+  const todayMidnight=new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let limitMonth=now.getMonth()+3;
+  let limitYear=now.getFullYear();
+  if(limitMonth>11){limitMonth-=12;limitYear++;}
+  const fixedLimitDate=new Date(limitYear, limitMonth+1, 0);
+
+  const validBatchIds=new Set((batchInstallments||[]).map(b=>b.id));
+  const records=[];
+
+  const pushIfUpcoming=(payDate, rec)=>{
+    const amt=Math.round(parseFloat(rec.amount)||0);
+    if(amt<=0)return;
+    const payMidnight=new Date(payDate.getFullYear(), payDate.getMonth(), payDate.getDate());
+    if(payMidnight<todayMidnight)return;
+    records.push({
+      payTime:payMidnight.getTime(),
+      payDateStr:fmtDateYmd(payDate),
+      payMonthStr:`${payDate.getFullYear()}年${payDate.getMonth()+1}月分`,
+      card:rec.card||'',
+      useDateStr:rec.useDateStr||'',
+      item:rec.item||'内容未設定',
+      amount:amt,
+      payMethod:rec.payMethod||'一括',
+      installmentInfo:rec.installmentInfo||'-',
+      note:rec.note||''
+    });
+  };
+
+  // 1. monthData 全月からカード支払いのみを抽出（一括・一部分割・複数回払い）
+  Object.keys(monthData||{}).sort().forEach(mk=>{
+    const [y,m]=mk.split('-').map(Number);
+    if(!y||!m)return;
+    const monthZero=m-1;
+    const rows=monthData[mk]||[];
+    rows.forEach(r=>{
+      if(!r||!r.card||r.card==='')return;
+      if(r.batchId && validBatchIds.has(r.batchId))return;
+      const card=settings.cards.find(c=>c.name===r.card);
+      if(!card)return;
+      const amt=Math.round(parseFloat(r.amount)||0);
+      if(amt<=0)return;
+      const useDay=parseInt(r.day)||1;
+      const useDateStr=`${y}/${pad(m)}/${pad(useDay)}`;
+      const itemName=(r.item||'').trim()||'内容未設定';
+
+      if(isPartialInstallment(r)){
+        const partialAmt=Math.min(Math.round(parseFloat(r.partialAmount)||0), amt);
+        const partialInst=parseInt(r.partialInstallments)||2;
+        const lumpAmt=Math.max(0, amt-partialAmt);
+        if(lumpAmt>0){
+          const {year:py, month:pm}=getPayYearMonth(y, monthZero, useDay, card.closeDay);
+          const payDate=adjustDate(py, pm, card.day, card.holiday);
+          pushIfUpcoming(payDate, {
+            card:card.name,
+            useDateStr,
+            item:itemName,
+            amount:lumpAmt,
+            payMethod:'一部分割（一括分）',
+            installmentInfo:'一括',
+            note:`元金額${fmtAmt(amt)}のうち一括精算分`
+          });
+        }
+        if(partialAmt>0){
+          const customArr=getRowCustomAmounts(r, partialInst);
+          const schedule=getInstallmentSchedule(y, monthZero, useDay, card.name, partialAmt, partialInst, customArr);
+          schedule.forEach(s=>{
+            const modeStr=s.isCustom?'毎月個別入力':'定額';
+            const totalNote=s.totalScheduled!==s.principalTotal?`（分割支払計${fmtAmt(s.totalScheduled)}）`:'';
+            pushIfUpcoming(s.date, {
+              card:card.name,
+              useDateStr,
+              item:itemName,
+              amount:s.amount,
+              payMethod:`一部分割 ${partialInst}回払い`,
+              installmentInfo:s.countStr,
+              note:`${modeStr} / 元金額${fmtAmt(amt)}のうち分割${fmtAmt(s.principalTotal)}${totalNote}`
+            });
+          });
+        }
+        return;
+      }
+
+      const inst=parseInt(r.installments)||1;
+      if(inst>1){
+        const customArr=getRowCustomAmounts(r, inst);
+        const schedule=getInstallmentSchedule(y, monthZero, useDay, card.name, amt, inst, customArr);
+        schedule.forEach(s=>{
+          const modeStr=s.isCustom?'毎月個別入力':'定額';
+          const totalNote=s.totalScheduled!==s.principalTotal?`（支払計${fmtAmt(s.totalScheduled)}）`:'';
+          pushIfUpcoming(s.date, {
+            card:card.name,
+            useDateStr,
+            item:itemName,
+            amount:s.amount,
+            payMethod:`${inst}回払い`,
+            installmentInfo:s.countStr,
+            note:`${modeStr} / 総額${fmtAmt(s.principalTotal)}${totalNote}`
+          });
+        });
+      }else{
+        const {year:py, month:pm}=getPayYearMonth(y, monthZero, useDay, card.closeDay);
+        const payDate=adjustDate(py, pm, card.day, card.holiday);
+        pushIfUpcoming(payDate, {
+          card:card.name,
+          useDateStr,
+          item:itemName,
+          amount:amt,
+          payMethod:'一括',
+          installmentInfo:'-',
+          note:''
+        });
+      }
+    });
+  });
+
+  // 2. まとめ分割（batchInstallments）から当日以降の全回を抽出
+  (batchInstallments||[]).forEach(batch=>{
+    const card=settings.cards.find(c=>c.name===batch.card);
+    if(!card)return;
+    const schedule=getBatchInstallmentSchedule(batch);
+    const srcs=Array.isArray(batch.sources)?batch.sources:[];
+    const srcSummary=srcs.map(s=>`${(s.item||'明細').trim()}(${fmtAmt(s.amount||0)})`).join(' / ');
+    const useDateStr=srcs.length===1 && srcs[0].monthKey
+      ? `${srcs[0].monthKey.replace('-','/')}/${pad(parseInt(srcs[0].day)||1)}`
+      : (srcs.length>0?`複数明細(${srcs.length}件)`:'');
+    schedule.forEach(s=>{
+      const modeStr=s.isCustom?'毎月個別入力':'定額';
+      const totalNote=s.totalScheduled!==s.principalTotal?`（支払計${fmtAmt(s.totalScheduled)}）`:'';
+      const noteParts=[`${modeStr} / 元金計${fmtAmt(s.principalTotal)}${totalNote}`];
+      if(srcSummary)noteParts.push(`内訳: ${srcSummary}`);
+      pushIfUpcoming(s.date, {
+        card:card.name,
+        useDateStr,
+        item:batch.title||`まとめ分割（${srcs.length}件）`,
+        amount:s.amount,
+        payMethod:`まとめ分割 ${s.total}回払い`,
+        installmentInfo:s.countStr,
+        note:noteParts.join(' / ')
+      });
+    });
+  });
+
+  // 3. 毎月の定額クレカ払い（シミュレーター範囲内で当日以降・まとめ分割組込済の月を除外）
+  const fixedCardItems=(settings.fixed||[]).filter(f=>getFixedPayType(f)==='card');
+  if(fixedCardItems.length>0){
+    const fixedCardMonths=new Set();
+    for(let offset=-2;offset<=3;offset++){
+      const d=new Date(now.getFullYear(), now.getMonth()+offset, 1);
+      fixedCardMonths.add(`${d.getFullYear()}-${pad(d.getMonth()+1)}`);
+    }
+    fixedCardMonths.forEach(mk=>{
+      const [y,m]=mk.split('-').map(Number);
+      const monthZero=m-1;
+      const lastDay=new Date(y, monthZero+1, 0).getDate();
+      fixedCardItems.forEach(f=>{
+        const amt=Math.round(parseFloat(f.amount)||0);
+        if(amt<=0||!f.card)return;
+        const card=settings.cards.find(c=>c.name===f.card);
+        if(!card)return;
+        if(isFixedExcludedByBatch(mk, f.name, card.name))return;
+        const useDay=Math.min(Math.max(parseInt(f.day)||1, 1), lastDay);
+        const {year:py, month:pm}=getPayYearMonth(y, monthZero, useDay, card.closeDay);
+        const payDate=adjustDate(py, pm, card.day, card.holiday);
+        const payMidnight=new Date(payDate.getFullYear(), payDate.getMonth(), payDate.getDate());
+        if(payMidnight>fixedLimitDate)return;
+        pushIfUpcoming(payDate, {
+          card:card.name,
+          useDateStr:`${y}/${pad(m)}/${pad(useDay)}`,
+          item:(f.name||'').trim()||'定額クレカ',
+          amount:amt,
+          payMethod:'一括（定額クレカ）',
+          installmentInfo:'-',
+          note:'毎月の定額クレカ払い'
+        });
+      });
+    });
+  }
+
+  records.sort((a,b)=>{
+    if(a.payTime!==b.payTime)return a.payTime-b.payTime;
+    const cc=a.card.localeCompare(b.card,'ja');
+    if(cc!==0)return cc;
+    const uc=a.useDateStr.localeCompare(b.useDateStr);
+    if(uc!==0)return uc;
+    return a.item.localeCompare(b.item,'ja');
+  });
+  return records;
+}
+
+function buildUpcomingCardPaymentsCsv(baseDate=null){
+  const records=collectUpcomingCardPaymentsForCsv(baseDate);
+  const header=['支払日','支払月','カード名','利用日','内容','金額','支払い方法','支払回次','備考'];
+  const lines=[header.map(csvEscape).join(',')];
+  records.forEach(r=>{
+    lines.push([
+      r.payDateStr,
+      r.payMonthStr,
+      r.card,
+      r.useDateStr,
+      r.item,
+      r.amount,
+      r.payMethod,
+      r.installmentInfo,
+      r.note
+    ].map(csvEscape).join(','));
+  });
+  return { records, csv:'\uFEFF'+lines.join('\r\n') };
+}
+
+function downloadUpcomingCardPaymentsCsv(){
+  const now=new Date();
+  const { records, csv }=buildUpcomingCardPaymentsCsv(now);
+  if(records.length===0){
+    showToast('これからのカード支払いデータがありません','warn');
+    return;
+  }
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`kakeibo_card_payments_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}.csv`;
+  a.style.display='none';
+  if(document.body && document.body.appendChild){
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }else{
+    a.click();
+  }
+  setTimeout(()=>{try{URL.revokeObjectURL(url);}catch(_){}},1000);
+  showToast(`📥 これからのカード支払い（${records.length}件）をCSV出力しました`,'success');
+}
+
 function downloadData(){
   const payload={
     version:3,
